@@ -36,17 +36,46 @@ function canonical(text) {
     .replace(/(\d+)\s+(gb|tb|mb|inch|inches|cm|mm|mah|hz|mp)\b/g,'$1$2')
     .replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 }
-const STOP = new Set(['the','and','for','with','from','new','buy','online','price','offer','offers','sale','best','latest','official','store','india','in','on','at','by','of','a','an','to','is','this','that','pack','free','delivery','shipping','limited','edition','colour','color']);
-function tokens(text) { return canonical(text).split(' ').filter(t => t.length > 1 && !STOP.has(t)); }
+const STOP = new Set([
+  'the','and','for','with','from','new','buy','online','price','offer','offers','sale',
+  'best','latest','official','store','india','in','on','at','by','of','a','an','to',
+  'is','this','that','pack','free','delivery','shipping','limited','edition','colour',
+  'color','smartphone','mobile','phone','product','original','genuine'
+]);
+function tokens(text) {
+  return canonical(text).split(' ').filter(t => t.length > 1 && !STOP.has(t));
+}
+const NETWORK_TOKENS = new Set(['4g','5g','wifi','lte']);
+const COLOURS = new Set([
+  'black','white','blue','green','red','pink','purple','violet','yellow','orange',
+  'grey','gray','silver','gold','beige','brown','cream','navy','teal','titanium',
+  'natural','midnight','starlight','graphite','onyx','lavender','mint','peach'
+]);
 function exactEnough(query, title) {
   const q = tokens(query), t = new Set(tokens(title));
-  if (!q.length) return false;
-  const mandatory = q.filter(x => /\d/.test(x));
-  // Brand/first meaningful token and all model/variant identifiers must match.
+  if (!q.length || !t.size) return false;
+
+  // The brand (first meaningful query token) must be present.
   if (!t.has(q[0])) return false;
-  if (mandatory.some(x => !t.has(x))) return false;
-  const matched = q.filter(x => t.has(x)).length;
-  return matched / q.length >= 0.68;
+
+  // Product/model identifiers and capacity tokens are non-negotiable.
+  const identifiers = q.filter(x => /\d/.test(x) && !NETWORK_TOKENS.has(x));
+  if (identifiers.some(x => !t.has(x))) return false;
+
+  // If the query specifies a colour, reject a conflicting colour and require
+  // the requested colour to be present in the listing title.
+  const requestedColours = q.filter(x => COLOURS.has(x));
+  const listedColours = [...t].filter(x => COLOURS.has(x));
+  if (requestedColours.length) {
+    if (requestedColours.some(c => !t.has(c))) return false;
+    if (listedColours.some(c => !requestedColours.includes(c))) return false;
+  }
+
+  // Require a strong match on model/product words. Marketing copy is tolerated.
+  const descriptive = q.filter(x => !/\d/.test(x) && !COLOURS.has(x));
+  const matched = descriptive.filter(x => t.has(x)).length;
+  const required = Math.max(1, Math.ceil(descriptive.length * 0.60));
+  return matched >= required;
 }
 function belongsTo(item, retailer) {
   const r = RETAILERS[retailer];
