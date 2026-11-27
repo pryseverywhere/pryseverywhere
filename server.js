@@ -1,3 +1,4 @@
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -5,147 +6,555 @@ const path = require('path');
 const PORT = Number(process.env.PORT || 3000);
 const API_KEY = process.env.SERPAPI_KEY;
 const PUBLIC = path.join(__dirname, 'public');
-const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.json':'application/json; charset=utf-8' };
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8'
+};
+
 const recent = new Map();
 
 const RETAILERS = {
-  amazon:   { label:'Amazon',   hint:'Amazon.in',   domains:['amazon.in','amazon.com'], aliases:['amazon'] },
-  flipkart: { label:'Flipkart', hint:'Flipkart',    domains:['flipkart.com'], aliases:['flipkart'] },
-  myntra:   { label:'Myntra',   hint:'Myntra',      domains:['myntra.com'], aliases:['myntra'] },
-  ajio:     { label:'AJIO',     hint:'AJIO',        domains:['ajio.com'], aliases:['ajio'] },
-  croma:    { label:'Croma',    hint:'Croma',       domains:['croma.com'], aliases:['croma'] },
-  reliance: { label:'Reliance Digital', hint:'Reliance Digital', domains:['reliancedigital.in'], aliases:['reliance digital','reliance'] },
-  tatacliq: { label:'Tata CLiQ', hint:'Tata CLiQ', domains:['tatacliq.com'], aliases:['tata cliq','tatacliq'] }
+  amazon: {
+    label: 'Amazon',
+    hint: 'Amazon.in',
+    domains: ['amazon.in', 'amazon.com'],
+    aliases: ['amazon']
+  },
+  flipkart: {
+    label: 'Flipkart',
+    hint: 'Flipkart',
+    domains: ['flipkart.com'],
+    aliases: ['flipkart']
+  },
+  myntra: {
+    label: 'Myntra',
+    hint: 'Myntra',
+    domains: ['myntra.com'],
+    aliases: ['myntra']
+  },
+  ajio: {
+    label: 'AJIO',
+    hint: 'AJIO',
+    domains: ['ajio.com'],
+    aliases: ['ajio']
+  },
+  croma: {
+    label: 'Croma',
+    hint: 'Croma',
+    domains: ['croma.com'],
+    aliases: ['croma']
+  },
+  reliance: {
+    label: 'Reliance Digital',
+    hint: 'Reliance Digital',
+    domains: ['reliancedigital.in'],
+    aliases: ['reliance digital', 'reliance']
+  },
+  tatacliq: {
+    label: 'Tata CLiQ',
+    hint: 'Tata CLiQ',
+    domains: ['tatacliq.com'],
+    aliases: ['tata cliq', 'tatacliq']
+  }
 };
 
-function send(res, code, body, type='application/json; charset=utf-8') {
-  res.writeHead(code, {'Content-Type':type, 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'});
-  res.end(type.includes('json') ? JSON.stringify(body) : body);
-}
-function normalize(item) {
-  return {
-    title: item.title || '', source: item.source || item.merchant || 'Retailer',
-    price: item.price || (item.extracted_price != null ? `₹${Number(item.extracted_price).toLocaleString('en-IN')}` : ''),
-    extracted_price: item.extracted_price != null && Number.isFinite(Number(item.extracted_price)) ? Number(item.extracted_price) : null,
-    old_price: item.old_price || '', link: item.product_link || item.link || '',
-    thumbnail: item.thumbnail || '', rating: item.rating || '', reviews: item.reviews || ''
-  };
-}
-function canonical(text) {
-  return String(text || '').toLowerCase().replace(/\+/g,' plus ').replace(/&/g,' and ')
-    .replace(/(\d+)\s+(gb|tb|mb|inch|inches|cm|mm|mah|hz|mp)\b/g,'$1$2')
-    .replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
-}
+// Product category synonyms.
+// These allow short searches such as "Mokobara bag".
+
+const SYNONYMS = {
+  bag: [
+    'bag', 'bags', 'backpack', 'backpacks',
+    'rucksack', 'luggage', 'suitcase',
+    'trolley', 'duffel', 'duffle',
+    'handbag', 'handbags', 'sling',
+    'tote', 'briefcase', 'cabin',
+    'travelbag', 'travel'
+  ],
+
+  shoes: [
+    'shoe', 'shoes', 'sneaker', 'sneakers',
+    'trainer', 'trainers', 'footwear',
+    'running', 'sportswear', 'sports',
+    'slipper', 'sandals', 'boots'
+  ],
+
+  watch: [
+    'watch', 'watches', 'smartwatch',
+    'smartwatches', 'wearable'
+  ],
+
+  phone: [
+    'phone', 'mobile', 'smartphone',
+    'smartphones', 'handset'
+  ],
+
+  headphones: [
+    'headphone', 'headphones', 'earphone',
+    'earphones', 'earbuds', 'airpods',
+    'headset'
+  ],
+
+  television: [
+    'tv', 'television', 'smarttv',
+    'led', 'oled', 'qled'
+  ],
+
+  shirt: [
+    'shirt', 'shirts', 'tshirt',
+    'tshirts', 'tee', 'polo'
+  ],
+
+  laptop: [
+    'laptop', 'notebook', 'computer',
+    'ultrabook'
+  ],
+
+  perfume: [
+    'perfume', 'fragrance', 'cologne',
+    'deodorant'
+  ]
+};
+
 const STOP = new Set([
-  'the','and','for','with','from','new','buy','online','price','offer','offers','sale',
-  'best','latest','official','store','india','in','on','at','by','of','a','an','to',
-  'is','this','that','pack','free','delivery','shipping','limited','edition','colour',
-  'color','smartphone','mobile','phone','product','original','genuine'
+  'the', 'and', 'for', 'with', 'from',
+  'new', 'buy', 'online', 'price',
+  'offers', 'offer', 'sale', 'best',
+  'latest', 'official', 'store',
+  'india', 'in', 'on', 'at', 'by',
+  'of', 'a', 'an', 'to', 'is',
+  'this', 'that', 'product', 'original',
+  'genuine', 'free', 'delivery'
 ]);
-function tokens(text) {
-  return canonical(text).split(' ').filter(t => t.length > 1 && !STOP.has(t));
+
+const CATEGORY_WORDS = new Set(
+  Object.values(SYNONYMS).flat()
+);
+
+function send(res, code, body, type = 'application/json; charset=utf-8') {
+  res.writeHead(code, {
+    'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+
+  res.end(
+    type.includes('json') ? JSON.stringify(body) : body
+  );
 }
-const NETWORK_TOKENS = new Set(['4g','5g','wifi','lte']);
-const COLOURS = new Set([
-  'black','white','blue','green','red','pink','purple','violet','yellow','orange',
-  'grey','gray','silver','gold','beige','brown','cream','navy','teal','titanium',
-  'natural','midnight','starlight','graphite','onyx','lavender','mint','peach'
-]);
-function exactEnough(query, title) {
-  const q = tokens(query), t = new Set(tokens(title));
-  if (!q.length || !t.size) return false;
 
-  // The brand (first meaningful query token) must be present.
-  if (!t.has(q[0])) return false;
+function canonical(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/\+/g, ' plus ')
+    .replace(/&/g, ' and ')
+    .replace(/(\d+)\s+(gb|tb|mb|inch|inches|cm|mm|mah|hz|mp)\b/g, '$1$2')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
 
-  // Product/model identifiers and capacity tokens are non-negotiable.
-  const identifiers = q.filter(x => /\d/.test(x) && !NETWORK_TOKENS.has(x));
-  if (identifiers.some(x => !t.has(x))) return false;
+function tokens(value) {
+  return canonical(value)
+    .split(' ')
+    .filter(x => x.length > 1 && !STOP.has(x));
+}
 
-  // If the query specifies a colour, reject a conflicting colour and require
-  // the requested colour to be present in the listing title.
-  const requestedColours = q.filter(x => COLOURS.has(x));
-  const listedColours = [...t].filter(x => COLOURS.has(x));
-  if (requestedColours.length) {
-    if (requestedColours.some(c => !t.has(c))) return false;
-    if (listedColours.some(c => !requestedColours.includes(c))) return false;
+// Find the synonym group for a product word.
+
+function synonymGroup(word) {
+  for (const group of Object.values(SYNONYMS)) {
+    if (group.includes(word)) return group;
   }
 
-  // Require a strong match on model/product words. Marketing copy is tolerated.
-  const descriptive = q.filter(x => !/\d/.test(x) && !COLOURS.has(x));
-  const matched = descriptive.filter(x => t.has(x)).length;
-  const required = Math.max(1, Math.ceil(descriptive.length * 0.60));
-  return matched >= required;
+  return [word];
 }
-function belongsTo(item, retailer) {
-  const r = RETAILERS[retailer];
-  const source = String(item.source || '').toLowerCase();
-  let host = '';
-  try { host = new URL(item.link).hostname.toLowerCase().replace(/^www\./,''); } catch {}
-  return r.domains.some(d => host === d || host.endsWith('.' + d) || source.includes(d.replace('.com','').replace('.in',''))) ||
-    r.aliases.some(a => source.includes(a));
-}
-async function shoppingSearch(query, retailer) {
-  const r = RETAILERS[retailer];
-  const api = new URL('https://serpapi.com/search.json');
-  api.searchParams.set('engine','google_shopping');
-  api.searchParams.set('q', `${query} ${r.hint}`);
-  api.searchParams.set('gl','in'); api.searchParams.set('hl','en'); api.searchParams.set('api_key',API_KEY);
-  const response = await fetch(api, {signal:AbortSignal.timeout(25000)});
-  const payload = await response.json();
-  if (!response.ok || payload.error) throw new Error(payload.error || `Shopping provider returned HTTP ${response.status}.`);
-  const raw = [...(payload.shopping_results || []), ...(payload.inline_shopping_results || [])].map(normalize);
-  return raw.filter(x => belongsTo(x, retailer) && exactEnough(query, x.title));
-}
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  if (url.pathname === '/api/search') {
-    if (req.method !== 'GET') return send(res, 405, {error:'Method not allowed'});
-    const q = (url.searchParams.get('q') || '').trim();
-    if (q.length < 3 || q.length > 240) return send(res, 400, {error:'Paste a product title between 3 and 240 characters.'});
-    if (!API_KEY) return send(res, 503, {error:'Live search is not configured. Add SERPAPI_KEY to your Render service environment.'});
-    const selected = (url.searchParams.get('retailers') || 'amazon,flipkart,myntra').split(',').map(x => x.trim().toLowerCase()).filter(x => RETAILERS[x]);
-    const retailers = [...new Set(selected)];
-    if (!retailers.length) return send(res, 400, {error:'Select at least one retailer.'});
-    const ip = req.socket.remoteAddress || 'unknown';
-    const now = Date.now(), previous = recent.get(ip) || 0;
-    if (now - previous < 2500) return send(res, 429, {error:'Please wait a moment before searching again.'});
-    recent.set(ip, now);
-    try {
-      // One Google Shopping request per selected retailer improves store targeting.
-      const settled = await Promise.allSettled(retailers.map(id => shoppingSearch(q, id)));
-      const results = [], retailerStatus = {};
-      settled.forEach((result, i) => {
-        const id = retailers[i];
-        if (result.status === 'fulfilled') {
-          retailerStatus[id] = {label:RETAILERS[id].label, count:result.value.length, status:result.value.length ? 'matches' : 'no_exact_match'};
-          results.push(...result.value.map(x => ({...x, retailerId:id, retailerLabel:RETAILERS[id].label})));
-        } else {
-          retailerStatus[id] = {label:RETAILERS[id].label, count:0, status:'provider_error'};
-        }
-      });
-      const seen = new Set();
-      const unique = results.filter(x => {
-        const key = (canonical(x.title)+'|'+x.source+'|'+x.price).toLowerCase();
-        if (seen.has(key)) return false; seen.add(key); return true;
-      }).sort((a,b)=>(a.extracted_price ?? Infinity)-(b.extracted_price ?? Infinity));
-      return send(res, 200, {
-        query:q, provider:'Google Shopping via SerpApi', fetchedAt:new Date().toISOString(),
-        matchingMode:'strict_title_match', retailers:retailerStatus, results:unique,
-        searchesUsed:retailers.length
-      });
-    } catch (err) {
-      return send(res, 502, {error:err.name === 'TimeoutError' ? 'The shopping search timed out. Please try again.' : 'Could not complete the shopping search.'});
+
+// Allow minor spelling variations.
+
+function similarWord(a, b) {
+  if (a === b) return true;
+
+  if (a.length < 5 || b.length < 5) return false;
+
+  if (Math.abs(a.length - b.length) > 1) return false;
+
+  let differences = 0;
+  let i = 0;
+  let j = 0;
+
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+    } else {
+      differences++;
+
+      if (differences > 1) return false;
+
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else {
+        i++;
+        j++;
+      }
     }
   }
+
+  return differences + (a.length - i) + (b.length - j) <= 1;
+}
+
+// Approximate product matching with relevance scoring.
+
+function matchProduct(query, title) {
+  const q = tokens(query);
+  const t = tokens(title);
+
+  if (!q.length || !t.length) return null;
+
+  const titleSet = new Set(t);
+
+  let score = 0;
+  let maximum = 0;
+  let matched = [];
+  let missed = [];
+
+  const anchors = q.filter(
+    word => !CATEGORY_WORDS.has(word) && !/\d/.test(word)
+  );
+
+  let anchorMatches = 0;
+
+  for (const word of q) {
+    const category = CATEGORY_WORDS.has(word);
+    const identifier = /\d/.test(word);
+
+    const weight = identifier ? 4 : category ? 2 : 3;
+    maximum += weight;
+
+    const group = synonymGroup(word);
+
+    let found = group.some(
+      synonym => titleSet.has(synonym)
+    );
+
+    if (!found && !category && !identifier) {
+      found = t.some(
+        titleWord => similarWord(word, titleWord)
+      );
+    }
+
+    if (found) {
+      score += weight;
+      matched.push(word);
+
+      if (anchors.includes(word)) anchorMatches++;
+    } else {
+      missed.push(word);
+    }
+  }
+
+  // Model numbers and storage capacities must match.
+  const identifiers = q.filter(x => /\d/.test(x));
+
+  if (identifiers.some(x => !titleSet.has(x))) {
+    return null;
+  }
+
+  // Prevent unrelated brands from appearing.
+  if (anchors.length && anchorMatches === 0) {
+    return null;
+  }
+
+  const percentage = Math.round((score / maximum) * 100);
+
+  if (percentage < 45) return null;
+
+  let matchLabel = 'Related match';
+
+  if (percentage >= 80 && missed.length === 0) {
+    matchLabel = 'Strong match';
+  } else if (percentage >= 60) {
+    matchLabel = 'Good match';
+  }
+
+  return {
+    score: percentage,
+    matchLabel,
+    matchedTerms: matched
+  };
+}
+
+function normalize(item) {
+  const priceValue =
+    item.extracted_price != null &&
+    Number.isFinite(Number(item.extracted_price))
+      ? Number(item.extracted_price)
+      : null;
+
+  return {
+    title: item.title || '',
+    source: item.source || item.merchant || 'Retailer',
+    price: item.price ||
+      (priceValue !== null
+        ? `₹${priceValue.toLocaleString('en-IN')}`
+        : ''),
+    extracted_price: priceValue,
+    old_price: item.old_price || '',
+    link: item.product_link || item.link || '',
+    thumbnail: item.thumbnail || '',
+    rating: item.rating || '',
+    reviews: item.reviews || ''
+  };
+}
+
+function belongsTo(item, retailer) {
+  const r = RETAILERS[retailer];
+
+  const source = String(item.source || '').toLowerCase();
+
+  let host = '';
+
+  try {
+    host = new URL(item.link).hostname
+      .toLowerCase()
+      .replace(/^www\./, '');
+  } catch {}
+
+  return r.domains.some(
+    domain =>
+      host === domain ||
+      host.endsWith('.' + domain) ||
+      source.includes(domain.replace('.com', '').replace('.in', ''))
+  ) || r.aliases.some(alias => source.includes(alias));
+}
+
+async function shoppingSearch(query, retailer) {
+  const r = RETAILERS[retailer];
+
+  const api = new URL('https://serpapi.com/search.json');
+
+  api.searchParams.set('engine', 'google_shopping');
+
+  // Broad natural-language product search.
+  api.searchParams.set('q', `${query} ${r.hint}`);
+
+  api.searchParams.set('gl', 'in');
+  api.searchParams.set('hl', 'en');
+  api.searchParams.set('api_key', API_KEY);
+
+  const response = await fetch(api, {
+    signal: AbortSignal.timeout(25000)
+  });
+
+  const payload = await response.json();
+
+  if (!response.ok || payload.error) {
+    throw new Error(
+      payload.error || `Provider HTTP ${response.status}`
+    );
+  }
+
+  const raw = [
+    ...(payload.shopping_results || []),
+    ...(payload.inline_shopping_results || [])
+  ].map(normalize);
+
+  return raw
+    .filter(item => belongsTo(item, retailer))
+    .map(item => {
+      const match = matchProduct(query, item.title);
+
+      if (!match) return null;
+
+      return {
+        ...item,
+        ...match
+      };
+    })
+    .filter(Boolean);
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(
+    req.url,
+    `http://${req.headers.host || 'localhost'}`
+  );
+
+  if (url.pathname === '/api/search') {
+    if (req.method !== 'GET') {
+      return send(res, 405, {
+        error: 'Method not allowed'
+      });
+    }
+
+    const q = (url.searchParams.get('q') || '').trim();
+
+    if (q.length < 2 || q.length > 240) {
+      return send(res, 400, {
+        error: 'Enter a product or brand name between 2 and 240 characters.'
+      });
+    }
+
+    if (!API_KEY) {
+      return send(res, 503, {
+        error: 'Live search is not configured. Add SERPAPI_KEY in Render.'
+      });
+    }
+
+    const selected = (
+      url.searchParams.get('retailers') ||
+      'amazon,flipkart,myntra'
+    )
+      .split(',')
+      .map(x => x.trim().toLowerCase())
+      .filter(x => RETAILERS[x]);
+
+    const retailers = [...new Set(selected)];
+
+    if (!retailers.length) {
+      return send(res, 400, {
+        error: 'Select at least one retailer.'
+      });
+    }
+
+    const ip = req.socket.remoteAddress || 'unknown';
+
+    const now = Date.now();
+    const previous = recent.get(ip) || 0;
+
+    if (now - previous < 2500) {
+      return send(res, 429, {
+        error: 'Please wait before searching again.'
+      });
+    }
+
+    recent.set(ip, now);
+
+    try {
+      // Search every selected retailer independently.
+
+      const settled = await Promise.allSettled(
+        retailers.map(id => shoppingSearch(q, id))
+      );
+
+      const results = [];
+      const retailerStatus = {};
+
+      settled.forEach((result, i) => {
+        const id = retailers[i];
+
+        if (result.status === 'fulfilled') {
+          retailerStatus[id] = {
+            label: RETAILERS[id].label,
+            count: result.value.length,
+            status: result.value.length
+              ? 'matches'
+              : 'no_match'
+          };
+
+          results.push(
+            ...result.value.map(item => ({
+              ...item,
+              retailerId: id,
+              retailerLabel: RETAILERS[id].label
+            }))
+          );
+        } else {
+          retailerStatus[id] = {
+            label: RETAILERS[id].label,
+            count: 0,
+            status: 'provider_error'
+          };
+        }
+      });
+
+      // Remove duplicate listings.
+
+      const seen = new Set();
+
+      const unique = results.filter(item => {
+        const key = (
+          canonical(item.title) +
+          '|' +
+          item.source +
+          '|' +
+          item.price
+        ).toLowerCase();
+
+        if (seen.has(key)) return false;
+
+        seen.add(key);
+        return true;
+      });
+
+      // Sort by relevance by default.
+
+      unique.sort((a, b) =>
+        b.score - a.score ||
+        (a.extracted_price ?? Infinity) -
+        (b.extracted_price ?? Infinity)
+      );
+
+      return send(res, 200, {
+        query: q,
+        provider: 'Google Shopping via SerpApi',
+        matchingMode: 'approximate_relevance',
+        fetchedAt: new Date().toISOString(),
+        retailers: retailerStatus,
+        results: unique,
+        searchesUsed: retailers.length
+      });
+
+    } catch (err) {
+      console.error('Search error:', err);
+
+      return send(res, 502, {
+        error: 'Could not complete the shopping search. Please try again.'
+      });
+    }
+  }
+
   let requested;
-  try { requested = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1)); }
-  catch { return send(res, 400, {error:'Invalid path'}); }
+
+  try {
+    requested = url.pathname === '/'
+      ? 'index.html'
+      : decodeURIComponent(url.pathname.slice(1));
+  } catch {
+    return send(res, 400, {
+      error: 'Invalid path'
+    });
+  }
+
   const file = path.resolve(PUBLIC, requested);
-  if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, {error:'Forbidden'});
+
+  if (!file.startsWith(PUBLIC + path.sep)) {
+    return send(res, 403, {
+      error: 'Forbidden'
+    });
+  }
+
   fs.readFile(file, (err, data) => {
-    if (err) return send(res, 404, {error:'Not found'});
-    send(res, 200, data, MIME[path.extname(file)] || 'application/octet-stream');
+    if (err) {
+      return send(res, 404, {
+        error: 'Not found'
+      });
+    }
+
+    send(
+      res,
+      200,
+      data,
+      MIME[path.extname(file)] || 'application/octet-stream'
+    );
   });
 });
-server.listen(PORT, () => console.log(`PrysEverywhere running at http://localhost:${PORT}`));
+
+server.listen(PORT, () => {
+  console.log(
+    `PrysEverywhere running at http://localhost:${PORT}`
+  );
+});
