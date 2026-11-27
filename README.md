@@ -52,3 +52,13 @@ The free service may spin down when idle and take a little time to wake on the n
 - Confirm the provider plan, query limits and commercial-use terms.
 - Review retailer data coverage and affiliate requirements before promising that every named retailer will always appear.
 - Add a privacy policy and terms before collecting user accounts, emails or alert preferences.
+
+
+## Version 2: exact-title matching and retailer filters
+- Users can paste a copied product title from a retailer listing.
+- Users can select one or more retailers: Amazon, Flipkart, Myntra, AJIO, Croma, Reliance Digital and Tata CLiQ.
+- The backend runs one Google Shopping search per selected retailer, then filters returned offers by retailer/source and title identifiers.
+- Similar or unrelated products are hidden rather than mixed into the price comparison.
+- Selecting more retailers uses more SerpApi searches (one request per selected retailer). The free 250-search allowance will therefore be consumed faster.
+
+**Matching limitation:** this is stricter title-based matching over Google Shopping's indexed offers, not a direct authenticated product catalogue integration with each retailer. A retailer may return no exact match if its listing is not indexed or the title differs substantially. Direct retailer APIs/affiliate feeds are the next step for stronger product IDs, variant matching and coverage.
