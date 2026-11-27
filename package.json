@@ -1,0 +1,12 @@
+{
+  "name": "pryseverywhere-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live multi-retailer price comparison starter",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

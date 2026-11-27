@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: pryseverywhere
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: SERPAPI_KEY
+        sync: false
