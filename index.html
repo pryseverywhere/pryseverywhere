@@ -1,74 +1,382 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PrysEverywhere | Live price comparison</title>
 <style>
 :root{--green:#176b4b;--ink:#17211d;--muted:#69756f;--line:#e5ebe7;--bg:#f6f8f6;--white:#fff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial}
-header{background:#fff;border-bottom:1px solid var(--line)}.nav{max-width:1120px;margin:auto;padding:17px 22px;display:flex;justify-content:space-between;align-items:center}.brand{font-size:22px;font-weight:850;letter-spacing:-.8px}.brand span{color:var(--green)}.nav small{color:var(--muted)}
-main{max-width:1120px;margin:auto;padding:48px 22px 70px}.hero{text-align:center;max-width:760px;margin:0 auto 30px}.eyebrow{font-size:12px;color:var(--green);font-weight:800;letter-spacing:1.5px;text-transform:uppercase}.hero h1{font-size:clamp(35px,5vw,55px);line-height:1.06;letter-spacing:-2px;margin:12px 0}.hero p{color:var(--muted);max-width:600px;margin:auto}
-.search{display:flex;max-width:760px;margin:28px auto 12px;background:#fff;border:1px solid #dbe5de;border-radius:16px;padding:7px;box-shadow:0 12px 35px #193d2810}.search input{flex:1;min-width:0;border:0;outline:0;padding:12px 14px;font-size:16px}.search button,.primary{border:0;background:var(--green);color:white;border-radius:11px;padding:12px 20px;font-weight:750;cursor:pointer}.search button:disabled{opacity:.6;cursor:wait}.hint{font-size:12px;color:var(--muted)}.retailer-box{max-width:760px;margin:14px auto 0;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.retailer-head{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:750}.retailer-grid{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px}.retailer-grid label{display:flex;align-items:center;gap:7px;font-size:13px;color:#435149;cursor:pointer}.retailer-grid input{accent-color:var(--green);width:16px;height:16px}.retailer-note{font-size:11px;color:var(--muted);margin-top:9px}.match-note{font-size:12px;color:var(--muted);margin:10px 0}.store-status{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.store-pill{font-size:11px;border-radius:99px;padding:5px 9px;background:#f1f4f2;color:#58665e}.store-pill.ok{background:#e8f5ec;color:#176b4b}.store-pill.none{background:#fff3dc;color:#8a5a00}.chips{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:18px 0 32px}.chip{background:white;border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:12px;cursor:pointer;color:#526159}.chip:hover{border-color:var(--green);color:var(--green)}
-.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 24px #173b2510}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.panel h2{font-size:19px;margin:0}.status{font-size:11px;font-weight:800;border-radius:99px;padding:6px 10px;background:#edf5ef;color:var(--green)}.status.demo{background:#fff3dc;color:#8a5a00}.status.error{background:#fff0ef;color:#a13b32}
-.toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:12px}.toolbar select{border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff;color:var(--ink)}
-.cards{display:flex;flex-direction:column;gap:10px}.item{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px}.item.best{border-color:#9ac9ac;background:#fbfefc}.thumb{width:68px;height:68px;border-radius:10px;background:#f2f5f2;object-fit:contain}.placeholder{display:grid;place-items:center;font-size:26px}.itemtitle{font-size:14px;font-weight:750;line-height:1.35}.meta{font-size:11px;color:var(--muted);margin-top:5px}.price{text-align:right;font-size:19px;font-weight:850;white-space:nowrap}.old{font-size:11px;color:#89948e;text-decoration:line-through;font-weight:500}.store{font-size:11px;color:var(--muted);font-weight:650}.lowest{display:inline-block;margin-left:5px;font-size:9px;background:#e6f4eb;color:var(--green);padding:3px 6px;border-radius:99px;vertical-align:2px}.shop{display:inline-block;margin-top:6px;text-decoration:none;background:#edf5ef;color:var(--green);padding:7px 10px;border-radius:8px;font-size:11px;font-weight:800}.shop:hover{background:#dceee3}
-.message{padding:36px 14px;text-align:center;color:var(--muted)}.message strong{display:block;color:var(--ink);font-size:17px;margin-bottom:5px}.hidden{display:none}.footnote{margin-top:17px;background:#f1f4f2;border-radius:11px;padding:12px 14px;color:#66736c;font-size:11px}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.feature{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.feature b{display:block;margin:6px 0}.feature p{margin:0;color:var(--muted);font-size:12px}footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
-@media(max-width:700px){main{padding:35px 14px 55px}.panel{padding:14px}.features{grid-template-columns:1fr}.item{grid-template-columns:54px minmax(0,1fr);gap:10px}.thumb{width:54px;height:58px}.price{grid-column:2;text-align:left;display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:17px}.search button{padding:11px 13px}.nav small{display:none}}
-</style></head>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.nav{max-width:1120px;margin:auto;padding:17px 22px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:22px;font-weight:850;letter-spacing:-.8px}
+.brand span{color:var(--green)}
+.nav small{color:var(--muted)}
+main{max-width:1120px;margin:auto;padding:48px 22px 70px}
+.hero{text-align:center;max-width:760px;margin:0 auto 30px}
+.eyebrow{font-size:12px;color:var(--green);font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+.hero h1{font-size:clamp(35px,5vw,55px);line-height:1.06;letter-spacing:-2px;margin:12px 0}
+.hero p{color:var(--muted);max-width:600px;margin:auto}
+.search{display:flex;max-width:760px;margin:28px auto 12px;background:#fff;border:1px solid #dbe5de;border-radius:16px;padding:7px;box-shadow:0 12px 35px #193d2810}
+.search input{flex:1;min-width:0;border:0;outline:0;padding:12px 14px;font-size:16px}
+.search button,.primary{border:0;background:var(--green);color:white;border-radius:11px;padding:12px 20px;font-weight:750;cursor:pointer}
+.search button:disabled{opacity:.6;cursor:wait}
+.hint{font-size:12px;color:var(--muted)}
+.retailer-box{max-width:760px;margin:14px auto 0;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.retailer-head{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:750}
+.retailer-grid{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px}
+.retailer-grid label{display:flex;align-items:center;gap:7px;font-size:13px;color:#435149;cursor:pointer}
+.retailer-grid input{accent-color:var(--green);width:16px;height:16px}
+.retailer-note{font-size:11px;color:var(--muted);margin-top:9px}
+.match-note{font-size:12px;color:var(--muted);margin:10px 0}
+.store-status{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.store-pill{font-size:11px;border-radius:99px;padding:5px 9px;background:#f1f4f2;color:#58665e}
+.store-pill.ok{background:#e8f5ec;color:#176b4b}
+.store-pill.none{background:#fff3dc;color:#8a5a00}
+.chips{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:18px 0 32px}
+.chip{background:white;border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:12px;cursor:pointer;color:#526159}
+.chip:hover{border-color:var(--green);color:var(--green)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 24px #173b2510}
+.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.panel h2{font-size:19px;margin:0}
+.status{font-size:11px;font-weight:800;border-radius:99px;padding:6px 10px;background:#edf5ef;color:var(--green)}
+.status.demo{background:#fff3dc;color:#8a5a00}
+.status.error{background:#fff0ef;color:#a13b32}
+.toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:12px}
+.toolbar select{border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff;color:var(--ink)}
+.cards{display:flex;flex-direction:column;gap:10px}
+.item{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px}
+.item.best{border-color:#9ac9ac;background:#fbfefc}
+.thumb{width:68px;height:68px;border-radius:10px;background:#f2f5f2;object-fit:contain}
+.placeholder{display:grid;place-items:center;font-size:26px}
+.itemtitle{font-size:14px;font-weight:750;line-height:1.35}
+.meta{font-size:11px;color:var(--muted);margin-top:5px}
+.price{text-align:right;font-size:19px;font-weight:850;white-space:nowrap}
+.old{font-size:11px;color:#89948e;text-decoration:line-through;font-weight:500}
+.store{font-size:11px;color:var(--muted);font-weight:650}
+.match-badge{display:inline-block;margin-top:6px;margin-right:6px;font-size:10px;font-weight:800;padding:3px 7px;border-radius:99px;background:#eef3ff;color:#345b9a}
+.match-badge.strong{background:#e6f4eb;color:#176b4b}
+.match-badge.related{background:#fff3dc;color:#8a5a00}
+.lowest{display:inline-block;margin-left:5px;font-size:9px;background:#e6f4eb;color:var(--green);padding:3px 6px;border-radius:99px;vertical-align:2px}
+.shop{display:inline-block;margin-top:6px;text-decoration:none;background:#edf5ef;color:var(--green);padding:7px 10px;border-radius:8px;font-size:11px;font-weight:800}
+.shop:hover{background:#dceee3}
+.message{padding:36px 14px;text-align:center;color:var(--muted)}
+.message strong{display:block;color:var(--ink);font-size:17px;margin-bottom:5px}
+.hidden{display:none}
+.footnote{margin-top:17px;background:#f1f4f2;border-radius:11px;padding:12px 14px;color:#66736c;font-size:11px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.feature{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.feature b{display:block;margin:6px 0}
+.feature p{margin:0;color:var(--muted);font-size:12px}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+@media(max-width:700px){
+main{padding:35px 14px 55px}
+.panel{padding:14px}
+.features{grid-template-columns:1fr}
+.item{grid-template-columns:54px minmax(0,1fr);gap:10px}
+.thumb{width:54px;height:58px}
+.price{grid-column:2;text-align:left;display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:17px}
+.search button{padding:11px 13px}
+.nav small{display:none}
+}
+</style>
+</head>
+
 <body>
-<header><div class="nav"><div class="brand">prys<span>everywhere</span></div><small>Compare smarter. Buy better.</small></div></header>
+<header>
+<div class="nav">
+<div class="brand">prys<span>everywhere</span></div>
+<small>Compare smarter. Buy better.</small>
+</div>
+</header>
+
 <main>
-<section class="hero"><div class="eyebrow">India's shopping comparison companion</div><h1>Find the best price,<br>everywhere.</h1><p>Search for a product and compare available listings from multiple online retailers in one place.</p>
-<form class="search" id="searchForm"><input id="query" placeholder="Paste the product title copied from Amazon, Flipkart or Myntra…" aria-label="Paste exact product title" autocomplete="off" required><button id="searchBtn" type="submit">Search prices</button></form><div class="hint">Tip: copy the complete product title from a retailer listing and paste it here.</div><div class="retailer-box"><div class="retailer-head"><span>Choose retailers to search</span><span style="font-size:11px;color:var(--muted);font-weight:500" id="selectedCount">3 selected</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="chip" id="selectAll">Select all</button><button type="button" class="chip" id="clearAll">Clear all</button></div><div class="retailer-grid"><label><input type="checkbox" name="retailer" value="amazon" checked> Amazon</label><label><input type="checkbox" name="retailer" value="flipkart" checked> Flipkart</label><label><input type="checkbox" name="retailer" value="myntra" checked> Myntra</label><label><input type="checkbox" name="retailer" value="ajio"> AJIO</label><label><input type="checkbox" name="retailer" value="croma"> Croma</label><label><input type="checkbox" name="retailer" value="reliance"> Reliance Digital</label><label><input type="checkbox" name="retailer" value="tatacliq"> Tata CLiQ</label></div><div class="retailer-note">Only selected stores are searched. Results must match the product brand and model identifiers; specified storage, size and colour variants are checked separately.</div></div>
-<div class="chips"><button class="chip" data-q="Apple iPhone 16 128GB">iPhone 16</button><button class="chip" data-q="Nike Air Max shoes">Nike Air Max</button><button class="chip" data-q="Samsung 55 inch 4K TV">Samsung TV</button><button class="chip" data-q="Adidas running shoes">Adidas shoes</button></div></section>
-<section class="panel"><div class="panelhead"><h2 id="heading">Search product prices</h2><span id="status" class="status">LIVE SEARCH READY</span></div>
-<div id="message" class="message"><strong>What are you looking for?</strong>Enter a product name above to check available retailer offers.</div>
-<div id="resultsWrap" class="hidden"><div class="toolbar"><span id="count"></span><label>Sort by <select id="sort"><option value="price">Lowest price</option><option value="relevance">Search relevance</option></select></label></div><div class="match-note">Only listings that pass the product-title matching rules are shown. Similar products are excluded.</div><div id="storeStatus" class="store-status"></div><div id="cards" class="cards"></div><div id="updated" class="meta"></div></div>
-<div class="footnote">Prices are supplied by the connected shopping data provider and may change at the retailer. Check the final price, delivery charges, seller, variant and offers on the retailer's website before purchasing. Not every retailer or product will have an indexed result.</div>
+<section class="hero">
+<div class="eyebrow">India's shopping comparison companion</div>
+<h1>Find the best price,<br>everywhere.</h1>
+<p>Search for a product and compare available listings from multiple online retailers in one place.</p>
+
+<form class="search" id="searchForm">
+<input id="query" placeholder="Try Mokobara bag, Nike Air Max or a product model..." aria-label="Search by product, brand or model" autocomplete="off" required>
+<button id="searchBtn" type="submit">Search prices</button>
+</form>
+
+<div class="hint">Search using an approximate product name, brand or model. You do not need a retailer URL.</div>
+
+<div class="retailer-box">
+<div class="retailer-head">
+<span>Choose retailers to search</span>
+<span style="font-size:11px;color:var(--muted);font-weight:500" id="selectedCount">3 selected</span>
+</div>
+
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+<button type="button" class="chip" id="selectAll">Select all</button>
+<button type="button" class="chip" id="clearAll">Clear all</button>
+</div>
+
+<div class="retailer-grid">
+<label><input type="checkbox" name="retailer" value="amazon" checked> Amazon</label>
+<label><input type="checkbox" name="retailer" value="flipkart" checked> Flipkart</label>
+<label><input type="checkbox" name="retailer" value="myntra" checked> Myntra</label>
+<label><input type="checkbox" name="retailer" value="ajio"> AJIO</label>
+<label><input type="checkbox" name="retailer" value="croma"> Croma</label>
+<label><input type="checkbox" name="retailer" value="reliance"> Reliance Digital</label>
+<label><input type="checkbox" name="retailer" value="tatacliq"> Tata CLiQ</label>
+</div>
+
+<div class="retailer-note">Only selected stores are searched. Results are ranked by relevance; model numbers and key variants are used to avoid misleading comparisons.</div>
+</div>
+
+<div class="chips">
+<button class="chip" data-q="Apple iPhone 16 128GB">iPhone 16</button>
+<button class="chip" data-q="Nike Air Max shoes">Nike Air Max</button>
+<button class="chip" data-q="Samsung 55 inch 4K TV">Samsung TV</button>
+<button class="chip" data-q="Adidas running shoes">Adidas shoes</button>
+</div>
 </section>
-<section class="features"><div class="feature">🔎<b>One product search</b><p>Search by product, brand or model number.</p></div><div class="feature">₹<b>Compare offers</b><p>Sort available prices to spot lower-priced listings.</p></div><div class="feature">↗<b>Buy from the store</b><p>Open the retailer listing to verify and purchase.</p></div></section>
-</main><footer>© 2026 PrysEverywhere · Independent price comparison platform</footer>
+
+<section class="panel">
+<div class="panelhead">
+<h2 id="heading">Search product prices</h2>
+<span id="status" class="status">LIVE SEARCH READY</span>
+</div>
+
+<div id="message" class="message">
+<strong>What are you looking for?</strong>
+Enter a product name above to check available retailer offers.
+</div>
+
+<div id="resultsWrap" class="hidden">
+<div class="toolbar">
+<span id="count"></span>
+<label>Sort by
+<select id="sort">
+<option value="relevance">Best match</option>
+<option value="price">Lowest price</option>
+</select>
+</label>
+</div>
+
+<div class="match-note">Results are ranked by how closely the product title matches your search. Related products may appear when they are relevant.</div>
+<div id="storeStatus" class="store-status"></div>
+<div id="cards" class="cards"></div>
+<div id="updated" class="meta"></div>
+</div>
+
+<div class="footnote">
+Prices are supplied by the connected shopping data provider and may change at the retailer. Check the final price, delivery charges, seller, variant and offers on the retailer's website before purchasing. Not every retailer or product will have an indexed result.
+</div>
+</section>
+
+<section class="features">
+<div class="feature">🔎<b>One product search</b><p>Search by product, brand or model number.</p></div>
+<div class="feature">₹<b>Compare offers</b><p>Sort available prices to spot lower-priced listings.</p></div>
+<div class="feature">↗<b>Buy from the store</b><p>Open the retailer listing to verify and purchase.</p></div>
+</section>
+</main>
+
+<footer>© 2026 PrysEverywhere · Independent price comparison platform</footer>
+
 <script>
-const form=document.querySelector('#searchForm'),input=document.querySelector('#query'),btn=document.querySelector('#searchBtn'),msg=document.querySelector('#message'),wrap=document.querySelector('#resultsWrap'),cards=document.querySelector('#cards'),statusEl=document.querySelector('#status'),heading=document.querySelector('#heading'),sort=document.querySelector('#sort');
+const form=document.querySelector('#searchForm');
+const input=document.querySelector('#query');
+const btn=document.querySelector('#searchBtn');
+const msg=document.querySelector('#message');
+const wrap=document.querySelector('#resultsWrap');
+const cards=document.querySelector('#cards');
+const statusEl=document.querySelector('#status');
+const heading=document.querySelector('#heading');
+const sort=document.querySelector('#sort');
+
 let current=[];
-function selectedRetailers(){return [...document.querySelectorAll('input[name="retailer"]:checked')].map(x=>x.value)}
-function updateSelectedCount(){const n=selectedRetailers().length;document.querySelector('#selectedCount').textContent=`${n} selected`;}
+
+function selectedRetailers(){
+return [...document.querySelectorAll('input[name="retailer"]:checked')].map(x=>x.value);
+}
+
+function updateSelectedCount(){
+const n=selectedRetailers().length;
+document.querySelector('#selectedCount').textContent=`${n} selected`;
+}
+
 document.querySelectorAll('input[name="retailer"]').forEach(x=>x.addEventListener('change',updateSelectedCount));
-document.querySelector('#selectAll').addEventListener('click',()=>{document.querySelectorAll('input[name="retailer"]').forEach(x=>x.checked=true);updateSelectedCount();});
-document.querySelector('#clearAll').addEventListener('click',()=>{document.querySelectorAll('input[name="retailer"]').forEach(x=>x.checked=false);updateSelectedCount();});
+
+document.querySelector('#selectAll').addEventListener('click',()=>{
+document.querySelectorAll('input[name="retailer"]').forEach(x=>x.checked=true);
 updateSelectedCount();
-function showMessage(title,body){wrap.classList.add('hidden');msg.classList.remove('hidden');msg.innerHTML='<strong>'+title+'</strong>'+body;}
+});
+
+document.querySelector('#clearAll').addEventListener('click',()=>{
+document.querySelectorAll('input[name="retailer"]').forEach(x=>x.checked=false);
+updateSelectedCount();
+});
+
+updateSelectedCount();
+
+function showMessage(title,body){
+wrap.classList.add('hidden');
+msg.classList.remove('hidden');
+msg.innerHTML='<strong>'+title+'</strong>'+body;
+}
+
 function render(){
- const data=[...current];
- if(sort.value==='price')data.sort((a,b)=>(a.extracted_price??Infinity)-(b.extracted_price??Infinity));
- const prices=data.map(x=>x.extracted_price).filter(x=>Number.isFinite(x));const min=prices.length?Math.min(...prices):null;
- cards.innerHTML=data.map(x=>{
-  const best=min!==null&&x.extracted_price===min;
-  const image=x.thumbnail?`<img class="thumb" src="${esc(x.thumbnail)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=&quot;thumb placeholder&quot;>🛍️</div>'">`:'<div class="thumb placeholder">🛍️</div>';
-  return `<article class="item ${best?'best':''}">${image}<div><div class="itemtitle">${esc(x.title||'Product listing')}</div><div class="meta">${esc(x.source||x.retailerLabel||'Online retailer')}${x.rating?` · ★ ${esc(String(x.rating))}`:''}${x.reviews?` · ${esc(String(x.reviews))} reviews`:''}</div></div><div class="price">${esc(x.price||'Price unavailable')}${best?'<span class="lowest">LOWEST FOUND</span>':''}<div><a class="shop" href="${safeUrl(x.link)}" target="_blank" rel="noopener noreferrer">View deal ↗</a></div></div></article>`;
- }).join('');
- document.querySelector('#count').textContent=`${data.length} exact-match listing${data.length===1?'':'s'} found`;
- wrap.classList.remove('hidden');msg.classList.add('hidden');
+const data=[...current];
+
+if(sort.value==='price'){
+data.sort((a,b)=>(a.extracted_price??Infinity)-(b.extracted_price??Infinity));
+}else{
+data.sort((a,b)=>(b.score??0)-(a.score??0)||(a.extracted_price??Infinity)-(b.extracted_price??Infinity));
 }
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function safeUrl(v){try{const u=new URL(v);return ['https:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
+
+const prices=data.map(x=>x.extracted_price).filter(x=>Number.isFinite(x));
+const min=prices.length?Math.min(...prices):null;
+
+cards.innerHTML=data.map(x=>{
+const best=min!==null&&x.extracted_price===min;
+const label=x.matchLabel||'Relevant match';
+const badgeClass=/strong/i.test(label)?'strong':/related/i.test(label)?'related':'';
+
+const image=x.thumbnail
+?`<img class="thumb" src="${esc(x.thumbnail)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=&quot;thumb placeholder&quot;>🛍️</div>'">`
+:'<div class="thumb placeholder">🛍️</div>';
+
+return `<article class="item ${best?'best':''}">
+${image}
+<div>
+<div class="itemtitle">${esc(x.title||'Product listing')}</div>
+<div>
+<span class="match-badge ${badgeClass}">${esc(label)}${Number.isFinite(Number(x.score))?' · '+esc(String(x.score))+'%':''}</span>
+</div>
+<div class="meta">
+${esc(x.retailerLabel||x.source||'Online retailer')}
+${x.rating?` · ★ ${esc(String(x.rating))}`:''}
+${x.reviews?` · ${esc(String(x.reviews))} reviews`:''}
+</div>
+</div>
+<div class="price">
+${esc(x.price||'Price unavailable')}
+${best?'<span class="lowest">LOWEST FOUND</span>':''}
+<div><a class="shop" href="${safeUrl(x.link)}" target="_blank" rel="noopener noreferrer">View deal ↗</a></div>
+</div>
+</article>`;
+}).join('');
+
+document.querySelector('#count').textContent=`${data.length} relevant listing${data.length===1?'':'s'} found`;
+wrap.classList.remove('hidden');
+msg.classList.add('hidden');
+}
+
+function esc(v){
+return String(v??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+}
+
+function safeUrl(v){
+try{
+const u=new URL(v);
+return ['https:'].includes(u.protocol)?u.href:'#';
+}catch{
+return '#';
+}
+}
+
 async function search(q){
- if(!q.trim())return;const retailers=selectedRetailers();
- if(!retailers.length){showMessage('Choose at least one retailer','Select Amazon, Flipkart, Myntra or another store before searching.');return;}
- input.value=q;btn.disabled=true;btn.textContent='Searching…';statusEl.textContent='CHECKING SELECTED RETAILERS';statusEl.className='status';heading.textContent='Exact matches for: '+q;showMessage('Searching selected retailers…','Checking the product title against listings from your selected stores.');
- try{
-  const params=new URLSearchParams({q,retailers:retailers.join(',')});
-  const r=await fetch('/api/search?'+params.toString());const data=await r.json();if(!r.ok)throw new Error(data.error||'Search failed');
-  current=data.results||[];
-  const statuses=Object.values(data.retailers||{});
-  document.querySelector('#storeStatus').innerHTML=statuses.map(x=>`<span class="store-pill ${x.status==='matches'?'ok':'none'}">${esc(x.label)}: ${x.count?x.count+' match(es)':x.status==='provider_error'?'search unavailable':'no exact match'}</span>`).join('');
-  if(!current.length){statusEl.textContent='NO EXACT MATCHES';statusEl.className='status demo';showMessage('No exact product matches found','The selected retailers returned no listing that could be verified against the requested brand, model and specified variant. Try the shorter product name copied from the product title (not the full page description), or select additional retailers. Unrelated products remain hidden.');document.querySelector('#updated').textContent=`Provider searches used: ${data.searchesUsed||retailers.length}`;wrap.classList.remove('hidden');document.querySelector('#count').textContent='0 exact-match listings';document.querySelector('#cards').innerHTML='';document.querySelector('#storeStatus').classList.remove('hidden');return;}
-  statusEl.textContent='EXACT MATCH RESULTS';statusEl.className='status';render();
-  document.querySelector('#updated').textContent='Fetched '+new Date(data.fetchedAt||Date.now()).toLocaleString('en-IN')+' · '+(data.searchesUsed||retailers.length)+' retailer search(es) used · '+(data.provider||'Shopping provider');
- }catch(e){statusEl.textContent='CONNECTION ISSUE';statusEl.className='status error';showMessage('Could not fetch live prices',esc(e.message)+'<br>Check the server setup and API key, then try again.');}
- finally{btn.disabled=false;btn.textContent='Search prices';}
+if(!q.trim())return;
+
+const retailers=selectedRetailers();
+
+if(!retailers.length){
+showMessage('Choose at least one retailer','Select Amazon, Flipkart, Myntra or another store before searching.');
+return;
 }
-form.addEventListener('submit',e=>{e.preventDefault();search(input.value)});
-document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>search(b.dataset.q)));
+
+input.value=q;
+btn.disabled=true;
+btn.textContent='Searching…';
+statusEl.textContent='CHECKING SELECTED RETAILERS';
+statusEl.className='status';
+heading.textContent='Relevant results for: '+q;
+
+showMessage('Searching selected retailers…','Checking the product title against listings from your selected stores.');
+
+try{
+const params=new URLSearchParams({
+q,
+retailers:retailers.join(',')
+});
+
+const r=await fetch('/api/search?'+params.toString());
+const data=await r.json();
+
+if(!r.ok)throw new Error(data.error||'Search failed');
+
+current=data.results||[];
+
+const statuses=Object.values(data.retailers||{});
+
+document.querySelector('#storeStatus').innerHTML=statuses.map(x=>
+`<span class="store-pill ${x.status==='matches'?'ok':'none'}">
+${esc(x.label)}: ${x.count?x.count+' match(es)':x.status==='provider_error'?'search unavailable':'no relevant match'}
+</span>`
+).join('');
+
+if(!current.length){
+statusEl.textContent='NO RELEVANT RESULTS';
+statusEl.className='status demo';
+
+showMessage(
+'No relevant listings found',
+'The selected retailers did not return products close enough to this search. Try a shorter brand or category search, or select more retailers.'
+);
+
+document.querySelector('#updated').textContent=`Provider searches used: ${data.searchesUsed||retailers.length}`;
+wrap.classList.remove('hidden');
+document.querySelector('#count').textContent='0 relevant listings';
+document.querySelector('#cards').innerHTML='';
+document.querySelector('#storeStatus').classList.remove('hidden');
+return;
+}
+
+statusEl.textContent='APPROXIMATE MATCH RESULTS';
+statusEl.className='status';
+
+render();
+
+document.querySelector('#updated').textContent=
+'Fetched '+new Date(data.fetchedAt||Date.now()).toLocaleString('en-IN')+
+' · '+(data.searchesUsed||retailers.length)+' retailer search(es) used · '+
+(data.provider||'Shopping provider');
+
+}catch(e){
+statusEl.textContent='CONNECTION ISSUE';
+statusEl.className='status error';
+showMessage(
+'Could not fetch live prices',
+esc(e.message)+'<br>Check the server setup and API key, then try again.'
+);
+}finally{
+btn.disabled=false;
+btn.textContent='Search prices';
+}
+}
+
+form.addEventListener('submit',e=>{
+e.preventDefault();
+search(input.value);
+});
+
+document.querySelectorAll('[data-q]').forEach(b=>
+b.addEventListener('click',()=>search(b.dataset.q))
+);
+
 sort.addEventListener('change',render);
-</script></body></html>
+</script>
+</body>
+</html>
