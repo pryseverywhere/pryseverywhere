@@ -223,7 +223,7 @@ function matchProduct(query, title, selectedBrand = '') {
     if (!brandWords.every(word => leadingWords.includes(word))) return null;
 
     const compatibilityListing = /\b(?:compatible\s+with|works?\s+with|made\s+for|designed\s+for|for\s+(?:apple\s+)?(?:iphone|ipad|airpods)|for\s+apple)\b/i.test(titleText);
-    const accessoryListing = /\b(?:replacement|repair|spare parts?|driver cone|ear\s?(?:pads?|tips?)|earcups?|ear cups?|cushions?|earhooks?|carrying case|hard case|protective case|screen protector|charging cable|adapter|cover|covers|silicone|silicon|foam|grip|hook|caps?|accessories)\b/i.test(titleText) || /(?:के लिए|एक्सेसरी|ईयरटिप्स|ईयरबड्स|सिलिकॉन|कवर|रिप्लेसमेंट|रिपेयर)/i.test(titleText);
+    const accessoryListing = /\b(?:replacement|repair|spare parts?|driver cone|ear\s?(?:pads?|tips?)|earcups?|ear cups?|cushions?|earhooks?|carrying case|hard case|protective case|screen protector|charging cable|adapter|cover|covers|silicone|silicon|foam|grip|hook|caps?|accessories)\b/i.test(titleText) || /(?:के लिए|एक्सेसरी|ईयरटिप्स|ईयर\s?टिप्स|ईयरबड्स|ईयरबड|फोम|कुशन|ईयरफोन|ईयरफ़ोन|सिलिकॉन|कवर|रिप्लेसमेंट|रिपेयर)/i.test(titleText);
     if (compatibilityListing || accessoryListing) return null;
   }
 
