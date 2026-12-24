@@ -208,13 +208,24 @@ function similarWord(a, b) {
 
 // Approximate product matching with relevance scoring.
 
-function matchProduct(query, title) {
+function matchProduct(query, title, selectedBrand = '') {
   const q = tokens(query);
   const t = tokens(title);
 
   if (!q.length || !t.length) return null;
 
   const titleSet = new Set(t);
+  const brandWords = canonical(selectedBrand).split(' ').filter(Boolean);
+  const titleText = String(title || '');
+
+  if (brandWords.length) {
+    const leadingWords = t.slice(0, 6);
+    if (!brandWords.every(word => leadingWords.includes(word))) return null;
+
+    const compatibilityListing = /\b(?:compatible\s+with|works?\s+with|made\s+for|designed\s+for|for\s+(?:apple\s+)?(?:iphone|ipad|airpods)|for\s+apple)\b/i.test(titleText);
+    const accessoryListing = /\b(?:replacement|repair|spare parts?|driver cone|ear\s?pads?|earcups?|ear cups?|cushions?|earhooks?|carrying case|hard case|protective case|screen protector|charging cable|adapter|cover)\b/i.test(titleText);
+    if (compatibilityListing || accessoryListing) return null;
+  }
 
   let score = 0;
   let maximum = 0;
@@ -331,15 +342,22 @@ function belongsTo(item, retailer) {
   ) || r.aliases.some(alias => source.includes(alias));
 }
 
-async function shoppingSearch(query, retailer) {
+async function shoppingSearch(query, retailer, selectedBrand = '') {
   const r = RETAILERS[retailer];
 
   const api = new URL('https://serpapi.com/search.json');
 
   api.searchParams.set('engine', 'google_shopping');
 
-  // Broad natural-language product search.
-  api.searchParams.set('q', `${query} ${r.hint}`);
+  // Add Apple’s headphone product families when that brand and category are selected.
+  const isAppleHeadphoneSearch =
+    canonical(selectedBrand).split(' ').includes('apple') &&
+    tokens(query).some(word => synonymGroup(word).includes('headphone'));
+  const providerQuery = isAppleHeadphoneSearch
+    ? `${query} AirPods EarPods`
+    : query;
+
+  api.searchParams.set('q', `${providerQuery} ${r.hint}`);
 
   api.searchParams.set('gl', 'in');
   api.searchParams.set('hl', 'en');
@@ -365,7 +383,7 @@ async function shoppingSearch(query, retailer) {
   return raw
     .filter(item => belongsTo(item, retailer))
     .map(item => {
-      const match = matchProduct(query, item.title);
+      const match = matchProduct(query, item.title, selectedBrand);
 
       if (!match) return null;
 
@@ -391,6 +409,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     const q = (url.searchParams.get('q') || '').trim();
+    const selectedBrand = (url.searchParams.get('brand') || '').trim().slice(0, 80);
 
     if (q.length < 2 || q.length > 240) {
       return send(res, 400, {
@@ -437,7 +456,7 @@ const server = http.createServer(async (req, res) => {
       // Search every selected retailer independently.
 
       const settled = await Promise.allSettled(
-        retailers.map(id => shoppingSearch(q, id))
+        retailers.map(id => shoppingSearch(q, id, selectedBrand))
       );
 
       const results = [];
