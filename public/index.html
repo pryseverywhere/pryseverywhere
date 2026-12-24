@@ -338,15 +338,12 @@ footer {
   <p>Search for a product and compare available listings from multiple online retailers in one place.</p>
 
   <form class="product-filters" id="searchForm">
-    <label>Product type<select id="category" required><option value="">Choose a product type</option><option value="phone">Phone</option><option value="headphones">Headphones</option><option value="jacket">Jacket</option><option value="jeans">Jeans</option><option value="laptop">Laptop</option><option value="television">TV</option><option value="watch">Watch</option><option value="shoes">Shoes</option><option value="shirt">Shirt / T-shirt</option><option value="bag">Bag / luggage</option><option value="perfume">Perfume</option></select></label>
-    <label>Product name <span>(type or choose a suggestion)</span><input id="productName" list="productSuggestions" placeholder="Choose a product type first" autocomplete="off"><datalist id="productSuggestions"></datalist></label>
-    <label>Model <span>(options update for the product name)</span><select id="model" disabled><option value="">Choose a product name first</option></select></label>
-    <label>Search keywords<input id="query" placeholder="e.g. wireless, black, 256GB" required></label>
-  <div class="search">
-    <button id="searchBtn" type="submit">Search prices</button>
-  </div>
+    <label>Product type<select id="category" required><option value="">Choose a product type</option><option value="bag">Bag / luggage</option><option value="blazer">Blazer</option><option value="denim">Denim</option><option value="headphones">Headphones</option><option value="jacket">Jacket</option><option value="jeans">Jeans</option><option value="laptop">Laptop</option><option value="perfume">Perfume</option><option value="phone">Phone</option><option value="shirt">Shirt / T-shirt</option><option value="shoes">Shoes</option><option value="trousers">Trousers</option><option value="television">TV</option><option value="watch">Watch</option></select></label>
+    <label>Brand<select id="brand" disabled><option value="">Choose a product type first</option></select><input id="customBrand" class="hidden" placeholder="Enter a brand name" aria-label="Enter a brand name"></label>
+    <label>Product name or keywords<input id="query" placeholder="e.g. Levi's 501 straight fit, black" required></label>
+    <div class="search"><button id="searchBtn" type="submit">Search prices</button></div>
   </form>
-  <div class="hint">Select a type and product for tailored model options, then enter your own keyword to search.</div>
+  <div class="hint">Brand choices are suggestions. Choose “Other / enter a brand” for any brand; Search prices fetches current retailer listings.</div>
 
   <div class="retailer-box">
     <div class="retailer-head">
@@ -420,9 +417,8 @@ footer {
 const form = document.querySelector('#searchForm');
 const input = document.querySelector('#query');
 const category = document.querySelector('#category');
-const productName = document.querySelector('#productName');
-const model = document.querySelector('#model');
-const productSuggestions = document.querySelector('#productSuggestions');
+const brand = document.querySelector('#brand');
+const customBrand = document.querySelector('#customBrand');
 const btn = document.querySelector('#searchBtn');
 const msg = document.querySelector('#message');
 const wrap = document.querySelector('#resultsWrap');
@@ -606,40 +602,42 @@ async function search(q) {
   }
 }
 
-const productCatalog = {
-  phone: { 'Apple iPhone': ['iPhone 15', 'iPhone 16', 'iPhone 17'], 'Samsung Galaxy': ['Galaxy S24', 'Galaxy S25', 'Galaxy A56'], 'Google Pixel': ['Pixel 9', 'Pixel 10'] },
-  headphones: { 'HyperX Cloud': ['Cloud Stinger 2', 'Cloud II', 'Cloud III', 'Cloud III Wireless', 'Cloud Alpha'], 'Sony WH': ['WH-CH520', 'WH-CH720N', 'WH-1000XM5', 'WH-1000XM6'], 'JBL Tune': ['Tune 520BT', 'Tune 770NC'] },
-  jacket: { 'The North Face': ['Nuptse Jacket', 'Antora Jacket'], 'Patagonia': ['Nano Puff Jacket', 'Better Sweater Jacket'], 'Nike': ['Windrunner Jacket', 'Therma-FIT Jacket'] },
-  jeans: { "Levi's": ['501 Original', '511 Slim', '505 Regular'], 'Wrangler': ['Texas Jeans', 'Greensboro Jeans'], 'Lee': ['Rider Jeans', 'Daren Jeans'] },
-  laptop: { 'Apple MacBook': ['MacBook Air 13-inch', 'MacBook Air 15-inch', 'MacBook Pro 14-inch'], 'Dell XPS': ['XPS 13', 'XPS 14', 'XPS 16'], 'Lenovo ThinkPad': ['ThinkPad E14', 'ThinkPad T14'] },
-  television: { 'Samsung TV': ['Crystal UHD', 'QLED Q60', 'OLED S90'], 'LG TV': ['OLED C4', 'OLED C5', 'UR series'], 'Sony Bravia': ['Bravia 3', 'Bravia 7', 'Bravia 8'] },
-  watch: { 'Apple Watch': ['SE', 'Series 10', 'Ultra 2'], 'Samsung Galaxy Watch': ['Watch 7', 'Watch Ultra'], 'Fossil': ['Gen 6'] },
-  shoes: { 'Nike Air Max': ['Air Max 90', 'Air Max 270', 'Air Max 1'], 'Adidas Ultraboost': ['Ultraboost 5', 'Ultraboost Light'], 'Puma': ['RS-X', 'Velocity Nitro 3'] },
-  shirt: { 'Levi’s': ['Classic Shirt', 'Denim Shirt'], 'Nike': ['Dri-FIT Tee', 'Sportswear Tee'], 'Adidas': ['Essentials Tee', 'Own the Run Tee'] },
-  bag: { 'Mokobara': ['The Transit Check-in', 'The Em Cabin', 'The Backpack'], 'American Tourister': ['Rex', 'Polypropylene Cabin'], 'Safari': ['Thorium', 'Pentagon'] },
-  perfume: { 'Dior Sauvage': ['EDT', 'EDP', 'Parfum'], 'YSL Y': ['EDT', 'EDP'], 'Calvin Klein': ['CK One', 'Eternity'] }
+const brandsByType = {
+  bag: ['American Tourister', 'Mokobara', 'Safari', 'Skybags', 'VIP'],
+  blazer: ['Blackberrys', 'H&M', 'Louis Philippe', 'Manyavar', 'Raymond', 'Van Heusen', 'Zara'],
+  denim: ['H&M', 'Lee', "Levi's", 'Pepe Jeans', 'Spykar', 'Wrangler'],
+  headphones: ['Apple', 'boAt', 'Bose', 'HyperX', 'JBL', 'Noise', 'Sennheiser', 'Sony'],
+  jacket: ['Adidas', 'Columbia', 'H&M', "Levi's", 'Nike', 'Patagonia', 'Puma', 'The North Face', 'Woodland'],
+  jeans: ['H&M', 'Lee', "Levi's", 'Pepe Jeans', 'Wrangler'],
+  laptop: ['Acer', 'Apple', 'Asus', 'Dell', 'HP', 'Lenovo', 'MSI', 'Samsung'],
+  perfume: ['Ajmal', 'Calvin Klein', 'Dior', 'Gucci', 'Versace', 'YSL'],
+  phone: ['Apple', 'Google', 'Motorola', 'Nothing', 'OnePlus', 'Oppo', 'Samsung', 'Vivo', 'Xiaomi'],
+  shirt: ['Adidas', 'H&M', "Levi's", 'Nike', 'Puma', 'Zara'],
+  shoes: ['Adidas', 'Asics', 'Nike', 'Puma', 'Skechers', 'Woodland'],
+  trousers: ['Allen Solly', 'H&M', 'Marks & Spencer', 'Peter England', 'Raymond', 'Van Heusen', 'Zara'],
+  television: ['Acer', 'Hisense', 'LG', 'Panasonic', 'Samsung', 'Sansui', 'Sony', 'TCL', 'Xiaomi'],
+  watch: ['Apple', 'Casio', 'Fossil', 'Noise', 'Samsung', 'Titan']
 };
-function updateProductSuggestions() {
-  const products = productCatalog[category.value] || {};
-  productSuggestions.innerHTML = Object.keys(products).map(name => '<option value="' + esc(name) + '"></option>').join('');
-  productName.value = '';
-  model.innerHTML = '<option value="">Choose a product name first</option>';
-  model.disabled = true;
+function updateBrands() {
+  const brands = brandsByType[category.value] || [];
+  brand.innerHTML = '<option value="">Any brand</option>' + brands.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('') + '<option value="__custom">Other / enter a brand</option>';
+  brand.disabled = !category.value;
+  customBrand.value = '';
+  customBrand.classList.add('hidden');
+  customBrand.required = false;
 }
-function updateModelOptions() {
-  const products = productCatalog[category.value] || {};
-  const key = Object.keys(products).find(name => name.toLowerCase() === productName.value.trim().toLowerCase());
-  const models = key ? products[key] : [];
-  model.innerHTML = '<option value="">' + (models.length ? 'Choose a model (optional)' : 'No suggested models — use keywords') + '</option>' + models.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('');
-  model.disabled = !models.length;
-}
-category.addEventListener('change', updateProductSuggestions);
-productName.addEventListener('input', updateModelOptions);
+category.addEventListener('change', updateBrands);
+brand.addEventListener('change', () => {
+  const isCustom = brand.value === '__custom';
+  customBrand.classList.toggle('hidden', !isCustom);
+  customBrand.required = isCustom;
+  if (isCustom) customBrand.focus();
+});
 form.addEventListener('submit', e => {
   e.preventDefault();
-  const q = [category.value, productName.value.trim(), model.value, input.value.trim()]
-    .filter(Boolean)
-    .join(' ');
+  const pickedBrand = brand.value === '__custom' ? customBrand.value.trim() : brand.value;
+  const categoryName = category.options[category.selectedIndex].textContent;
+  const q = [categoryName, pickedBrand, input.value.trim()].filter(Boolean).join(' ');
   search(q);
 });
 
