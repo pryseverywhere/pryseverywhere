@@ -217,9 +217,11 @@ function matchProduct(query, title, selectedBrand = '') {
   const titleSet = new Set(t);
   const brandWords = canonical(selectedBrand).split(' ').filter(Boolean);
   const titleText = String(title || '');
+  const titleWordsForBrand = canonical(titleText).split(' ').filter(Boolean);
 
   if (brandWords.length) {
-    const leadingWords = t.slice(0, 6);
+    // Preserve short brand tokens such as the H, and, and M in H&M.
+    const leadingWords = titleWordsForBrand.slice(0, 10);
     if (!brandWords.every(word => leadingWords.includes(word))) return null;
 
     const compatibilityListing = /\b(?:compatible\s+with|works?\s+with|made\s+for|designed\s+for|for\s+(?:apple\s+)?(?:iphone|ipad|airpods)|for\s+apple)\b/i.test(titleText);
