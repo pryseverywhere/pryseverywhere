@@ -323,6 +323,60 @@ function normalize(item) {
   };
 }
 
+
+const GOOGLE_TRANSLATE_API_KEY = process.env.GOOGLE_TRANSLATE_API_KEY || '';
+const translatedTitleCache = new Map();
+
+async function translateProductTitles(items) {
+  const untranslated = title => /[^\x00-\x7F]/.test(title);
+  const englishFallback = items.map(item => ({
+    ...item,
+    sourceTitle: item.title,
+    title: untranslated(item.title) ? 'English translation unavailable for this retailer listing' : item.title
+  }));
+
+  if (!GOOGLE_TRANSLATE_API_KEY) {
+    return { items: englishFallback, ready: false };
+  }
+
+  const titles = [...new Set(items.map(item => item.title).filter(Boolean))];
+  const pending = titles.filter(title => !translatedTitleCache.has(title));
+
+  try {
+    for (let offset = 0; offset < pending.length; offset += 35) {
+      const batch = pending.slice(offset, offset + 35);
+      const endpoint = new URL('https://translation.googleapis.com/language/translate/v2');
+      endpoint.searchParams.set('key', GOOGLE_TRANSLATE_API_KEY);
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: batch, target: 'en', format: 'text' }),
+        signal: AbortSignal.timeout(12000)
+      });
+      const payload = await response.json();
+      if (!response.ok || !Array.isArray(payload.data?.translations) || payload.data.translations.length !== batch.length) {
+        throw new Error('Translation service did not return every listing title.');
+      }
+      payload.data.translations.forEach((translation, index) => {
+        translatedTitleCache.set(batch[index], translation.detectedSourceLanguage === 'en' ? batch[index] : translation.translatedText);
+      });
+      while (translatedTitleCache.size > 3000) translatedTitleCache.delete(translatedTitleCache.keys().next().value);
+    }
+
+    return {
+      items: items.map(item => ({
+        ...item,
+        sourceTitle: item.title,
+        title: translatedTitleCache.get(item.title) || item.title
+      })),
+      ready: true
+    };
+  } catch (error) {
+    console.error('Product-title translation unavailable:', error.message);
+    return { items: englishFallback, ready: false };
+  }
+}
+
 function belongsTo(item, retailer) {
   const r = RETAILERS[retailer];
 
@@ -511,9 +565,12 @@ const server = http.createServer(async (req, res) => {
         return true;
       });
 
+      const translated = await translateProductTitles(unique);
+      const displayResults = translated.items;
+
       // Sort by relevance by default.
 
-      unique.sort((a, b) =>
+      displayResults.sort((a, b) =>
         b.score - a.score ||
         (a.extracted_price ?? Infinity) -
         (b.extracted_price ?? Infinity)
@@ -523,9 +580,10 @@ const server = http.createServer(async (req, res) => {
         query: q,
         provider: 'Google Shopping via SerpApi',
         matchingMode: 'approximate_relevance',
+        translationReady: translated.ready,
         fetchedAt: new Date().toISOString(),
         retailers: retailerStatus,
-        results: unique,
+        results: displayResults,
         searchesUsed: retailers.length
       });
 
