@@ -498,6 +498,7 @@ function render() {
           <div class="itemtitle">${esc(x.title)}</div>
           <div class="meta">
             ${esc(x.source || x.retailerLabel || 'Online retailer')}
+            ${x.matchLabel ? ' · ' + esc(x.matchLabel) : ''}
             ${x.rating ? ' · ★ ' + esc(x.rating) : ''}
             ${x.reviews ? ' · ' + esc(x.reviews) + ' reviews' : ''}
           </div>
@@ -516,13 +517,13 @@ function render() {
   }).join('');
 
   document.querySelector('#count').textContent =
-    data.length + ' exact-match listings found';
+    data.length + ' matching listings found';
 
   wrap.classList.remove('hidden');
   msg.classList.add('hidden');
 }
 
-async function search(q) {
+async function search(q, selectedBrand = '') {
   if (!q.trim()) return;
 
   const retailers = selectedRetailers();
@@ -536,7 +537,7 @@ async function search(q) {
   btn.disabled = true;
   btn.textContent = 'Searching...';
   statusEl.textContent = 'CHECKING SELECTED RETAILERS';
-  heading.textContent = 'Exact matches for: ' + q;
+  heading.textContent = 'Results for: ' + q;
 
   showMessage('Searching selected retailers...',
     'Checking listings from your selected stores.');
@@ -546,6 +547,7 @@ async function search(q) {
       q,
       retailers: retailers.join(',')
     });
+    if (selectedBrand) params.set('brand', selectedBrand);
 
     const response = await fetch('/api/search?' + params.toString());
     const data = await response.json();
@@ -563,24 +565,24 @@ async function search(q) {
         <span class="store-pill ${x.status === 'matches' ? 'ok' : 'none'}">
           ${esc(x.label)}:
           ${x.count ? x.count + ' match(es)' :
-          x.status === 'provider_error' ? 'Search unavailable' : 'No exact match'}
+          x.status === 'provider_error' ? 'Search unavailable' : 'No matching listing'}
         </span>
       `).join('');
 
     if (!current.length) {
-      statusEl.textContent = 'NO EXACT MATCHES';
+      statusEl.textContent = 'NO MATCHES FOUND';
       statusEl.className = 'status demo';
 
-      showMessage('No exact product matches found',
+      showMessage('No matching listings found',
         'No listing passed the product-title matching rules. Try the full product title or select additional retailers.');
 
       wrap.classList.remove('hidden');
-      document.querySelector('#count').textContent = '0 exact-match listings';
+      document.querySelector('#count').textContent = '0 matching listings';
       cards.innerHTML = '';
       return;
     }
 
-    statusEl.textContent = 'EXACT MATCH RESULTS';
+    statusEl.textContent = 'MATCH RESULTS';
     statusEl.className = 'status';
 
     render();
@@ -638,7 +640,7 @@ form.addEventListener('submit', e => {
   const pickedBrand = brand.value === '__custom' ? customBrand.value.trim() : brand.value;
   const categoryName = category.options[category.selectedIndex].textContent;
   const q = [categoryName, pickedBrand, input.value.trim()].filter(Boolean).join(' ');
-  search(q);
+  search(q, pickedBrand);
 });
 
 document.querySelectorAll('[data-q]').forEach(b => {
