@@ -330,6 +330,7 @@ footer {
 .compare-table { width:100%; border-collapse:collapse; font-size:12px; min-width:480px; }
 .compare-table th,.compare-table td { padding:9px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
 .alert-notice { margin:10px 0; padding:11px 13px; border-radius:10px; background:var(--alert-bg); color:var(--alert-ink); font-size:12px; }
+.language-notice { margin:10px 0; padding:10px 12px; border:1px solid var(--line); border-radius:10px; color:var(--muted); background:var(--soft2); font-size:11px; }
 .watchlist { margin-top:17px; padding-top:13px; border-top:1px solid var(--line); }
 .watch-row { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); font-size:12px; }
 .track-dialog { width:min(440px,calc(100% - 28px)); border:1px solid var(--line); border-radius:16px; padding:20px; color:var(--ink); }
@@ -450,6 +451,7 @@ footer {
     </div>
 
     <div id="storeStatus" class="store-status"></div>
+    <div id="languageNotice" class="language-notice hidden" role="status"></div>
     <div id="comparePanel" class="compare-panel hidden"></div>
     <div id="alertNotice" class="alert-notice hidden" role="status"></div>
     <div id="cards" class="cards"></div>
@@ -528,7 +530,7 @@ function saveTracked() {
   localStorage.setItem('pe-price-watchlist', JSON.stringify(tracked));
   renderWatchlist();
 }
-function itemKey(item) { return String(item.source || '') + '|' + String(item.title || ''); }
+function itemKey(item) { return String(item.source || '') + '|' + String(item.sourceTitle || item.title || ''); }
 function formatRupees(value) {
   return Number.isFinite(Number(value)) ? '₹' + Number(value).toLocaleString('en-IN', {maximumFractionDigits:2}) : 'Price unavailable';
 }
@@ -639,6 +641,14 @@ async function search(q, selectedBrand = '') {
 
     const response = await fetch('/api/search?' + params.toString());
     const data = await response.json();
+    const languageNotice = document.querySelector('#languageNotice');
+    if (data.translationReady) {
+      languageNotice.classList.add('hidden');
+      languageNotice.textContent = '';
+    } else {
+      languageNotice.textContent = 'English title translation is not connected yet. Titles with non-English characters are replaced with an English notice until translation is set up.';
+      languageNotice.classList.remove('hidden');
+    }
 
     if (!response.ok) {
       throw new Error(data.error || 'Search failed');
