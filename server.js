@@ -328,11 +328,10 @@ const GOOGLE_TRANSLATE_API_KEY = process.env.GOOGLE_TRANSLATE_API_KEY || '';
 const translatedTitleCache = new Map();
 
 async function translateProductTitles(items) {
-  const untranslated = title => /[^\x00-\x7F]/.test(title);
   const englishFallback = items.map(item => ({
     ...item,
     sourceTitle: item.title,
-    title: untranslated(item.title) ? 'English translation unavailable for this retailer listing' : item.title
+    title: 'English translation unavailable for this retailer listing'
   }));
 
   if (!GOOGLE_TRANSLATE_API_KEY) {
