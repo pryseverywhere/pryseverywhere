@@ -302,6 +302,33 @@ footer {
   padding:25px;
   color:var(--muted);
 }
+.toolbar-actions { display:flex; align-items:center; gap:12px; }
+.utility { border:1px solid var(--line); background:#fff; color:var(--green); border-radius:9px; padding:8px 11px; font:inherit; font-size:12px; font-weight:750; }
+.utility:disabled { opacity:.5; cursor:not-allowed; }
+.item-actions { display:flex; gap:7px; flex-wrap:wrap; margin-top:9px; }
+.item-actions button { border:1px solid var(--line); background:#fff; color:var(--green); border-radius:8px; padding:6px 9px; font:inherit; font-size:11px; font-weight:750; }
+.match-chip { display:inline-block; margin-top:6px; padding:3px 8px; border-radius:99px; background:#efe4d7; color:var(--green); font-size:10px; font-weight:800; }
+.product-more { margin-top:7px; font-size:11px; color:var(--muted); }
+.product-more summary,.watchlist summary { cursor:pointer; color:var(--green); font-weight:750; }
+.details-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px; margin-top:9px; }
+.details-grid strong { display:block; color:var(--ink); font-size:10px; text-transform:uppercase; letter-spacing:.3px; }
+.detail-note { color:var(--muted); font-size:11px; margin:5px 0; }
+.compare-panel { overflow:auto; margin:10px 0 14px; padding:14px; border:1px solid var(--line); border-radius:13px; background:#fcfaf7; }
+.compare-panel h3 { margin:0 0 9px; font-size:14px; }
+.compare-table { width:100%; border-collapse:collapse; font-size:12px; min-width:480px; }
+.compare-table th,.compare-table td { padding:9px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+.alert-notice { margin:10px 0; padding:11px 13px; border-radius:10px; background:#eef4e8; color:#385129; font-size:12px; }
+.watchlist { margin-top:17px; padding-top:13px; border-top:1px solid var(--line); }
+.watch-row { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); font-size:12px; }
+.track-dialog { width:min(440px,calc(100% - 28px)); border:1px solid var(--line); border-radius:16px; padding:20px; color:var(--ink); }
+.track-dialog::backdrop { background:#21180f88; }
+.dialog-head { display:flex; justify-content:space-between; align-items:center; }
+.dialog-head h2 { margin:0; font-size:18px; }
+.icon-button { border:0; background:transparent; color:var(--muted); font-size:24px; cursor:pointer; }
+.target-label { display:block; font-size:12px; font-weight:750; margin:16px 0 6px; }
+.target-row { display:flex; align-items:center; gap:8px; }
+.target-row input { flex:1; min-width:0; border:1px solid var(--line); border-radius:9px; padding:11px; font:inherit; }
+
 @media(max-width:700px) {
   main { padding:30px 14px; }
   .product-filters { grid-template-columns:1fr; gap:10px; }
@@ -391,27 +418,43 @@ footer {
   <div id="resultsWrap" class="hidden">
     <div class="toolbar">
       <span id="count"></span>
-      <label>Sort by
+      <div class="toolbar-actions"><button id="compareToggle" class="utility" type="button" disabled>Compare selected (0)</button><label>Sort by
         <select id="sort">
           <option value="price">Lowest price</option>
           <option value="relevance">Search relevance</option>
         </select>
-      </label>
+      </label></div>
     </div>
 
     <div id="storeStatus" class="store-status"></div>
+    <div id="comparePanel" class="compare-panel hidden"></div>
+    <div id="alertNotice" class="alert-notice hidden" role="status"></div>
     <div id="cards" class="cards"></div>
     <div id="updated" class="meta"></div>
+    <details id="watchlist" class="watchlist">
+      <summary>Saved price alerts <span id="watchCount"></span></summary>
+      <p class="detail-note">Saved on this device. Price checks update when you search again.</p>
+      <div id="watchlistItems"></div>
+    </details>
   </div>
 
   <div class="footnote">
-    Prices are supplied by the connected shopping data provider and may change.
-    Verify the final price, seller, delivery charges and product variant on the retailer website.
+    Prices are checked when you search and can change. Confirm the final price, availability, delivery, returns, and exact variant on the retailer page.
   </div>
 </section>
 </main>
 
 <footer>© 2026 PrysEverywhere · Independent Price Comparison Platform</footer>
+
+<dialog id="trackDialog" class="track-dialog">
+  <form method="dialog" id="trackForm">
+    <div class="dialog-head"><h2>Track this price</h2><button type="button" id="closeTrack" class="icon-button" aria-label="Close">×</button></div>
+    <p id="trackTitle" class="detail-note"></p>
+    <label class="target-label" for="targetPrice">Tell me when the price falls to</label>
+    <div class="target-row"><span>₹</span><input id="targetPrice" type="number" min="1" step="0.01" required inputmode="decimal"><button type="button" id="saveTrack" class="primary">Save alert</button></div>
+    <p class="detail-note">This alert is saved in this browser and checked next time you search.</p>
+  </form>
+</dialog>
 
 <script>
 const form = document.querySelector('#searchForm');
@@ -450,6 +493,40 @@ function showMessage(title, body) {
   msg.innerHTML = '<strong>' + title + '</strong>' + body;
 }
 
+function readTracked() {
+  try { return JSON.parse(localStorage.getItem('pe-price-watchlist') || '[]'); }
+  catch { return []; }
+}
+let tracked = readTracked();
+let pendingTrack = null;
+const compareSelected = new Set();
+
+function saveTracked() {
+  localStorage.setItem('pe-price-watchlist', JSON.stringify(tracked));
+  renderWatchlist();
+}
+function itemKey(item) { return String(item.source || '') + '|' + String(item.title || ''); }
+function formatRupees(value) {
+  return Number.isFinite(Number(value)) ? '₹' + Number(value).toLocaleString('en-IN', {maximumFractionDigits:2}) : 'Price unavailable';
+}
+function variantClues(title) {
+  const found = String(title || '').match(/\b(?:\d+(?:\.\d+)?\s?(?:GB|TB|inch|in|mm|cm|ml|kg|g|L)|black|white|blue|red|green|grey|gray|silver|gold|pink|purple|navy|beige|men|women|unisex|size\s?[XSML0-9]+)\b/gi) || [];
+  return [...new Set(found.map(x => x.trim()))].slice(0, 5);
+}
+function matchText(item) {
+  if (Number(item.score) >= 90) return 'Very close match';
+  if (Number(item.score) >= 70) return 'Good match';
+  return 'Related match';
+}
+function renderWatchlist() {
+  const host = document.querySelector('#watchlistItems');
+  const count = document.querySelector('#watchCount');
+  count.textContent = tracked.length ? '(' + tracked.length + ')' : '(none yet)';
+  host.innerHTML = tracked.length ? tracked.map((item, index) => 
+    '<div class="watch-row"><div><strong>' + esc(item.title) + '</strong><div class="detail-note">' + esc(item.source) + ' · Target ' + esc(formatRupees(item.target)) + (item.reached ? ' · Target reached on latest search' : '') + '</div></div><button class="remove-watch utility" type="button" data-watch="' + index + '">Remove</button></div>'
+  ).join('') : '<p class="detail-note">Save a product from its result card to start tracking a target price.</p>';
+}
+
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({
     '&':'&amp;',
@@ -469,62 +546,44 @@ function safeUrl(v) {
   }
 }
 
+function renderCompare() {
+  const panel = document.querySelector('#comparePanel');
+  const button = document.querySelector('#compareToggle');
+  const chosen = current.filter(item => compareSelected.has(itemKey(item))).slice(0, 3);
+  button.disabled = chosen.length < 2;
+  button.textContent = 'Compare selected (' + chosen.length + ')';
+  if (chosen.length < 2) {
+    panel.classList.add('hidden');
+    panel.innerHTML = '';
+    return;
+  }
+  panel.classList.remove('hidden');
+  panel.innerHTML = '<h3>Side-by-side comparison</h3><table class="compare-table"><thead><tr><th>Product</th><th>Store</th><th>Price</th><th>Match</th><th>Reviews</th></tr></thead><tbody>' + chosen.map(item => '<tr><td>' + esc(item.title) + '</td><td>' + esc(item.source) + '</td><td>' + esc(formatRupees(item.extracted_price)) + '</td><td>' + esc(matchText(item)) + '</td><td>' + (item.rating ? '★ ' + esc(item.rating) + (item.reviews ? ' · ' + esc(item.reviews) : '') : 'Not provided') + '</td></tr>').join('') + '</tbody></table><p class="detail-note">Check the retailer page for variant, delivery, availability, and return details.</p>';
+}
+
 function render() {
   const data = [...current];
-
   if (sort.value === 'price') {
-    data.sort((a,b) =>
-      (a.extracted_price ?? Infinity) -
-      (b.extracted_price ?? Infinity)
-    );
+    data.sort((a,b) => (a.extracted_price ?? Infinity) - (b.extracted_price ?? Infinity));
   } else {
-    data.sort((a,b) =>
-      (Number(b.score) || 0) - (Number(a.score) || 0) ||
-      (b.matchedTerms?.length || 0) - (a.matchedTerms?.length || 0) ||
-      a.title.localeCompare(b.title)
-    );
+    data.sort((a,b) => (Number(b.score) || 0) - (Number(a.score) || 0) || (b.matchedTerms?.length || 0) - (a.matchedTerms?.length || 0) || String(a.title).localeCompare(String(b.title)));
   }
-
-  const prices = data.map(x => x.extracted_price)
-    .filter(x => Number.isFinite(x));
-
+  const prices = data.map(x => x.extracted_price).filter(x => Number.isFinite(x));
   const min = prices.length ? Math.min(...prices) : null;
 
-  cards.innerHTML = data.map(x => {
+  cards.innerHTML = data.map((x, index) => {
     const best = min !== null && x.extracted_price === min;
-
-    const image = x.thumbnail
-      ? `<img class="thumb" src="${esc(x.thumbnail)}" alt="">`
-      : '<div class="thumb">🛍️</div>';
-
-    return `
-      <article class="item ${best ? 'best' : ''}">
-        ${image}
-        <div>
-          <div class="itemtitle">${esc(x.title)}</div>
-          <div class="meta">
-            ${esc(x.source || x.retailerLabel || 'Online retailer')}
-            ${x.matchLabel ? ' · ' + esc(x.matchLabel) : ''}
-            ${x.rating ? ' · ★ ' + esc(x.rating) : ''}
-            ${x.reviews ? ' · ' + esc(x.reviews) + ' reviews' : ''}
-          </div>
-        </div>
-        <div class="price">
-          ${esc(x.price || 'Price unavailable')}
-          ${best ? '<span class="lowest">LOWEST FOUND</span>' : ''}
-          <div>
-            <a class="shop" href="${safeUrl(x.link)}"
-              target="_blank" rel="noopener noreferrer">
-              View deal ↗
-            </a>
-          </div>
-        </div>
-      </article>`;
+    const key = itemKey(x);
+    const trackedItem = tracked.find(item => item.key === key);
+    const clues = variantClues(x.title);
+    const image = x.thumbnail ? '<img class="thumb" src="' + esc(x.thumbnail) + '" alt="">' : '<div class="thumb">🛍️</div>';
+    const rating = x.rating ? 'Rated ' + esc(x.rating) + ' out of 5' + (x.reviews ? ' from ' + esc(x.reviews) + ' reviews' : '') : 'Rating not provided by retailer data';
+    const matched = Array.isArray(x.matchedTerms) && x.matchedTerms.length ? x.matchedTerms.join(', ') : 'Listing title was checked against your search';
+    return '<article class="item ' + (best ? 'best' : '') + '">' + image + '<div><div class="itemtitle">' + esc(x.title) + '</div><div class="meta">' + esc(x.source || x.retailerLabel || 'Online retailer') + '</div><span class="match-chip">' + esc(matchText(x)) + (Number.isFinite(Number(x.score)) ? ' · ' + esc(x.score) + '% title match' : '') + '</span><details class="product-more"><summary>Details &amp; reviews</summary><div class="details-grid"><div><strong>Match</strong>' + esc(matched) + '</div><div><strong>Review snapshot</strong>' + rating + '</div><div><strong>Variant clues in title</strong>' + (clues.length ? esc(clues.join(' · ')) : 'Check the retailer page for size, colour, or configuration') + '</div><div><strong>Offer details</strong>Price checked just now. Confirm stock and final charges with the retailer.</div></div></details><div class="item-actions"><button type="button" class="compare-toggle" data-key="' + esc(key) + '" aria-pressed="' + compareSelected.has(key) + '">' + (compareSelected.has(key) ? 'Remove from compare' : 'Compare') + '</button><button type="button" class="track-toggle" data-key="' + esc(key) + '">' + (trackedItem ? 'Edit target price' : 'Track price') + '</button></div></div><div class="price">' + esc(x.price || 'Price unavailable') + (best ? '<span class="lowest">LOWEST FOUND</span>' : '') + (trackedItem?.reached ? '<span class="lowest">TARGET REACHED</span>' : '') + '<div><a class="shop" href="' + safeUrl(x.link) + '" target="_blank" rel="noopener noreferrer">View deal ↗</a></div></div></article>';
   }).join('');
-
-  document.querySelector('#count').textContent =
-    data.length + ' matching listings found';
-
+  document.querySelector('#count').textContent = data.length + ' matching listings found';
+  renderCompare();
+  renderWatchlist();
   wrap.classList.remove('hidden');
   msg.classList.add('hidden');
 }
@@ -563,6 +622,22 @@ async function search(q, selectedBrand = '') {
     }
 
     current = data.results || [];
+    compareSelected.clear();
+    const reachedAlerts = [];
+    tracked = tracked.map(item => {
+      const listing = current.find(result => itemKey(result) === item.key);
+      const reached = !!listing && Number.isFinite(listing.extracted_price) && listing.extracted_price <= Number(item.target);
+      if (reached) reachedAlerts.push(item);
+      return {...item, reached};
+    });
+    saveTracked();
+    const alertNotice = document.querySelector('#alertNotice');
+    if (reachedAlerts.length) {
+      alertNotice.textContent = 'Price target reached for ' + reachedAlerts.length + ' saved item' + (reachedAlerts.length === 1 ? '' : 's') + '. Open Saved price alerts to review.';
+      alertNotice.classList.remove('hidden');
+    } else {
+      alertNotice.classList.add('hidden');
+    }
 
     const statuses = Object.values(data.retailers || {});
 
@@ -653,7 +728,56 @@ document.querySelectorAll('[data-q]').forEach(b => {
   b.addEventListener('click', () => search(b.dataset.q));
 });
 
+
+document.querySelector('#cards').addEventListener('click', event => {
+  const compareButton = event.target.closest('.compare-toggle');
+  if (compareButton) {
+    const key = compareButton.dataset.key;
+    if (compareSelected.has(key)) compareSelected.delete(key);
+    else if (compareSelected.size < 3) compareSelected.add(key);
+    else {
+      const notice = document.querySelector('#alertNotice');
+      notice.textContent = 'Compare up to three listings at a time. Remove one to add another.';
+      notice.classList.remove('hidden');
+    }
+    render();
+    return;
+  }
+  const trackButton = event.target.closest('.track-toggle');
+  if (trackButton) {
+    pendingTrack = current.find(item => itemKey(item) === trackButton.dataset.key);
+    if (!pendingTrack) return;
+    document.querySelector('#trackTitle').textContent = pendingTrack.title + ' · ' + pendingTrack.source;
+    document.querySelector('#targetPrice').value = Number.isFinite(pendingTrack.extracted_price) ? Math.max(1, Math.round(pendingTrack.extracted_price * 0.9)) : '';
+    document.querySelector('#trackDialog').showModal();
+  }
+});
+
+document.querySelector('#saveTrack').addEventListener('click', () => {
+  const target = Number(document.querySelector('#targetPrice').value);
+  if (!pendingTrack || !Number.isFinite(target) || target <= 0) return;
+  const key = itemKey(pendingTrack);
+  tracked = tracked.filter(item => item.key !== key);
+  tracked.push({key, title:pendingTrack.title, source:pendingTrack.source, link:pendingTrack.link, target, reached:Number.isFinite(pendingTrack.extracted_price) && pendingTrack.extracted_price <= target});
+  saveTracked();
+  document.querySelector('#trackDialog').close();
+  const notice = document.querySelector('#alertNotice');
+  notice.textContent = 'Price target saved on this device. It will be checked when you search again.';
+  notice.classList.remove('hidden');
+  render();
+});
+document.querySelector('#closeTrack').addEventListener('click', () => document.querySelector('#trackDialog').close());
+document.querySelector('#watchlistItems').addEventListener('click', event => {
+  const button = event.target.closest('.remove-watch');
+  if (!button) return;
+  tracked.splice(Number(button.dataset.watch), 1);
+  saveTracked();
+  render();
+});
+document.querySelector('#compareToggle').addEventListener('click', () => document.querySelector('#comparePanel').scrollIntoView({behavior:'smooth', block:'nearest'}));
+
 sort.addEventListener('change', render);
+renderWatchlist();
 </script>
 </body>
 </html>
