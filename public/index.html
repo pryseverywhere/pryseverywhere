@@ -60,15 +60,11 @@ h1 {
 }
 .hero p { color:var(--muted); }
 
-.search {
-  display:flex;
-  max-width:760px;
-  margin:28px auto 12px;
-  background:white;
-  border:1px solid #dbe5de;
-  border-radius:16px;
-  padding:7px;
-}
+.product-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; max-width:760px; margin:28px auto 12px; text-align:left; }
+.product-filters label { display:flex; flex-direction:column; gap:6px; color:var(--ink); font-size:12px; font-weight:750; }
+.product-filters label span { color:var(--muted); font-weight:500; }
+.product-filters input,.product-filters select { width:100%; min-width:0; border:1px solid #dbe5de; border-radius:11px; background:white; padding:12px; color:var(--ink); font:inherit; font-size:14px; }
+.search { display:flex; justify-content:flex-end; max-width:760px; margin:12px auto; background:transparent; border:0; border-radius:0; padding:0; }
 .search input {
   flex:1;
   min-width:0;
@@ -308,6 +304,7 @@ footer {
 }
 @media(max-width:700px) {
   main { padding:30px 14px; }
+  .product-filters { grid-template-columns:1fr; gap:10px; }
   .item {
     grid-template-columns:54px minmax(0,1fr);
   }
@@ -340,16 +337,16 @@ footer {
   <h1>Find the best price,<br>everywhere.</h1>
   <p>Search for a product and compare available listings from multiple online retailers in one place.</p>
 
+  <div class="product-filters">
+    <label>Product type<select id="category" required><option value="">Choose a product type</option><option value="phone">Phone</option><option value="laptop">Laptop</option><option value="television">TV</option><option value="headphones">Headphones / earbuds</option><option value="watch">Watch</option><option value="shoes">Shoes</option><option value="shirt">Shirt / T-shirt</option><option value="bag">Bag / luggage</option><option value="perfume">Perfume</option></select></label>
+    <label>Brand <span>(optional)</span><input id="brand" placeholder="e.g. Samsung"></label>
+    <label>Product name or model<input id="query" placeholder="e.g. Galaxy S25" required></label>
+    <label>Key details <span>(optional)</span><input id="variant" placeholder="e.g. 256GB, black, 8GB RAM"></label>
+  </div>
   <form class="search" id="searchForm">
-    <input id="query"
-      placeholder="Paste exact product name from Amazon, Flipkart or Myntra..."
-      required>
     <button id="searchBtn" type="submit">Search prices</button>
   </form>
-
-  <div class="hint">
-    Copy the complete product title from any retailer and paste it above.
-  </div>
+  <div class="hint">Choose a product type, then add a brand, model and variant to narrow the matches.</div>
 
   <div class="retailer-box">
     <div class="retailer-head">
@@ -422,6 +419,9 @@ footer {
 <script>
 const form = document.querySelector('#searchForm');
 const input = document.querySelector('#query');
+const category = document.querySelector('#category');
+const brand = document.querySelector('#brand');
+const variant = document.querySelector('#variant');
 const btn = document.querySelector('#searchBtn');
 const msg = document.querySelector('#message');
 const wrap = document.querySelector('#resultsWrap');
@@ -607,7 +607,10 @@ async function search(q) {
 
 form.addEventListener('submit', e => {
   e.preventDefault();
-  search(input.value);
+  const q = [category.value, brand.value.trim(), input.value.trim(), variant.value.trim()]
+    .filter(Boolean)
+    .join(' ');
+  search(q);
 });
 
 document.querySelectorAll('[data-q]').forEach(b => {
