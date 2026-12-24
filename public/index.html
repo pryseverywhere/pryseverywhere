@@ -64,7 +64,7 @@ h1 {
 .product-filters label { display:flex; flex-direction:column; gap:6px; color:var(--ink); font-size:12px; font-weight:750; }
 .product-filters label span { color:var(--muted); font-weight:500; }
 .product-filters input,.product-filters select { width:100%; min-width:0; border:1px solid #e4d7c8; border-radius:11px; background:white; padding:12px; color:var(--ink); font:inherit; font-size:14px; }
-.search { display:flex; justify-content:flex-end; max-width:760px; margin:12px auto; background:transparent; border:0; border-radius:0; padding:0; }
+.search { display:flex; justify-content:flex-end; max-width:760px; margin:12px auto; background:transparent; border:0; border-radius:0; padding:0; } .product-filters .search { grid-column:1 / -1; max-width:none; margin:0; }
 .search input {
   flex:1;
   min-width:0;
@@ -337,16 +337,16 @@ footer {
   <h1>Find the best price,<br>everywhere.</h1>
   <p>Search for a product and compare available listings from multiple online retailers in one place.</p>
 
-  <div class="product-filters">
-    <label>Product type<select id="category" required><option value="">Choose a product type</option><option value="phone">Phone</option><option value="laptop">Laptop</option><option value="television">TV</option><option value="headphones">Headphones / earbuds</option><option value="watch">Watch</option><option value="shoes">Shoes</option><option value="shirt">Shirt / T-shirt</option><option value="bag">Bag / luggage</option><option value="perfume">Perfume</option></select></label>
-    <label>Brand <span>(optional)</span><input id="brand" placeholder="e.g. Samsung"></label>
-    <label>Product name or model<input id="query" placeholder="e.g. Galaxy S25" required></label>
-    <label>Key details <span>(optional)</span><input id="variant" placeholder="e.g. 256GB, black, 8GB RAM"></label>
-  </div>
-  <form class="search" id="searchForm">
+  <form class="product-filters" id="searchForm">
+    <label>Product type<select id="category" required><option value="">Choose a product type</option><option value="phone">Phone</option><option value="headphones">Headphones</option><option value="jacket">Jacket</option><option value="jeans">Jeans</option><option value="laptop">Laptop</option><option value="television">TV</option><option value="watch">Watch</option><option value="shoes">Shoes</option><option value="shirt">Shirt / T-shirt</option><option value="bag">Bag / luggage</option><option value="perfume">Perfume</option></select></label>
+    <label>Product name <span>(type or choose a suggestion)</span><input id="productName" list="productSuggestions" placeholder="Choose a product type first" autocomplete="off"><datalist id="productSuggestions"></datalist></label>
+    <label>Model <span>(options update for the product name)</span><select id="model" disabled><option value="">Choose a product name first</option></select></label>
+    <label>Search keywords<input id="query" placeholder="e.g. wireless, black, 256GB" required></label>
+  <div class="search">
     <button id="searchBtn" type="submit">Search prices</button>
+  </div>
   </form>
-  <div class="hint">Choose a product type, then add a brand, model and variant to narrow the matches.</div>
+  <div class="hint">Select a type and product for tailored model options, then enter your own keyword to search.</div>
 
   <div class="retailer-box">
     <div class="retailer-head">
@@ -420,8 +420,9 @@ footer {
 const form = document.querySelector('#searchForm');
 const input = document.querySelector('#query');
 const category = document.querySelector('#category');
-const brand = document.querySelector('#brand');
-const variant = document.querySelector('#variant');
+const productName = document.querySelector('#productName');
+const model = document.querySelector('#model');
+const productSuggestions = document.querySelector('#productSuggestions');
 const btn = document.querySelector('#searchBtn');
 const msg = document.querySelector('#message');
 const wrap = document.querySelector('#resultsWrap');
@@ -605,9 +606,38 @@ async function search(q) {
   }
 }
 
+const productCatalog = {
+  phone: { 'Apple iPhone': ['iPhone 15', 'iPhone 16', 'iPhone 17'], 'Samsung Galaxy': ['Galaxy S24', 'Galaxy S25', 'Galaxy A56'], 'Google Pixel': ['Pixel 9', 'Pixel 10'] },
+  headphones: { 'HyperX Cloud': ['Cloud Stinger 2', 'Cloud II', 'Cloud III', 'Cloud III Wireless', 'Cloud Alpha'], 'Sony WH': ['WH-CH520', 'WH-CH720N', 'WH-1000XM5', 'WH-1000XM6'], 'JBL Tune': ['Tune 520BT', 'Tune 770NC'] },
+  jacket: { 'The North Face': ['Nuptse Jacket', 'Antora Jacket'], 'Patagonia': ['Nano Puff Jacket', 'Better Sweater Jacket'], 'Nike': ['Windrunner Jacket', 'Therma-FIT Jacket'] },
+  jeans: { "Levi's": ['501 Original', '511 Slim', '505 Regular'], 'Wrangler': ['Texas Jeans', 'Greensboro Jeans'], 'Lee': ['Rider Jeans', 'Daren Jeans'] },
+  laptop: { 'Apple MacBook': ['MacBook Air 13-inch', 'MacBook Air 15-inch', 'MacBook Pro 14-inch'], 'Dell XPS': ['XPS 13', 'XPS 14', 'XPS 16'], 'Lenovo ThinkPad': ['ThinkPad E14', 'ThinkPad T14'] },
+  television: { 'Samsung TV': ['Crystal UHD', 'QLED Q60', 'OLED S90'], 'LG TV': ['OLED C4', 'OLED C5', 'UR series'], 'Sony Bravia': ['Bravia 3', 'Bravia 7', 'Bravia 8'] },
+  watch: { 'Apple Watch': ['SE', 'Series 10', 'Ultra 2'], 'Samsung Galaxy Watch': ['Watch 7', 'Watch Ultra'], 'Fossil': ['Gen 6'] },
+  shoes: { 'Nike Air Max': ['Air Max 90', 'Air Max 270', 'Air Max 1'], 'Adidas Ultraboost': ['Ultraboost 5', 'Ultraboost Light'], 'Puma': ['RS-X', 'Velocity Nitro 3'] },
+  shirt: { 'Levi’s': ['Classic Shirt', 'Denim Shirt'], 'Nike': ['Dri-FIT Tee', 'Sportswear Tee'], 'Adidas': ['Essentials Tee', 'Own the Run Tee'] },
+  bag: { 'Mokobara': ['The Transit Check-in', 'The Em Cabin', 'The Backpack'], 'American Tourister': ['Rex', 'Polypropylene Cabin'], 'Safari': ['Thorium', 'Pentagon'] },
+  perfume: { 'Dior Sauvage': ['EDT', 'EDP', 'Parfum'], 'YSL Y': ['EDT', 'EDP'], 'Calvin Klein': ['CK One', 'Eternity'] }
+};
+function updateProductSuggestions() {
+  const products = productCatalog[category.value] || {};
+  productSuggestions.innerHTML = Object.keys(products).map(name => '<option value="' + esc(name) + '"></option>').join('');
+  productName.value = '';
+  model.innerHTML = '<option value="">Choose a product name first</option>';
+  model.disabled = true;
+}
+function updateModelOptions() {
+  const products = productCatalog[category.value] || {};
+  const key = Object.keys(products).find(name => name.toLowerCase() === productName.value.trim().toLowerCase());
+  const models = key ? products[key] : [];
+  model.innerHTML = '<option value="">' + (models.length ? 'Choose a model (optional)' : 'No suggested models — use keywords') + '</option>' + models.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('');
+  model.disabled = !models.length;
+}
+category.addEventListener('change', updateProductSuggestions);
+productName.addEventListener('input', updateModelOptions);
 form.addEventListener('submit', e => {
   e.preventDefault();
-  const q = [category.value, brand.value.trim(), input.value.trim(), variant.value.trim()]
+  const q = [category.value, productName.value.trim(), model.value, input.value.trim()]
     .filter(Boolean)
     .join(' ');
   search(q);
