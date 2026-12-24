@@ -7,11 +7,11 @@
 <title>PrysEverywhere | Live Price Comparison</title>
 <style>
 :root {
-  --green:#176b4b;
-  --ink:#17211d;
-  --muted:#69756f;
-  --line:#e5ebe7;
-  --bg:#f6f8f6;
+  --green:#765238;
+  --ink:#2f261f;
+  --muted:#786b5f;
+  --line:#e7ded3;
+  --bg:#f7f3ed;
   --white:#fff;
 }
 * { box-sizing:border-box; }
@@ -63,7 +63,7 @@ h1 {
 .product-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; max-width:760px; margin:28px auto 12px; text-align:left; }
 .product-filters label { display:flex; flex-direction:column; gap:6px; color:var(--ink); font-size:12px; font-weight:750; }
 .product-filters label span { color:var(--muted); font-weight:500; }
-.product-filters input,.product-filters select { width:100%; min-width:0; border:1px solid #dbe5de; border-radius:11px; background:white; padding:12px; color:var(--ink); font:inherit; font-size:14px; }
+.product-filters input,.product-filters select { width:100%; min-width:0; border:1px solid #e4d7c8; border-radius:11px; background:white; padding:12px; color:var(--ink); font:inherit; font-size:14px; }
 .search { display:flex; justify-content:flex-end; max-width:760px; margin:12px auto; background:transparent; border:0; border-radius:0; padding:0; }
 .search input {
   flex:1;
@@ -154,7 +154,7 @@ button {
   border:1px solid var(--line);
   border-radius:99px;
   padding:9px 14px;
-  color:#526159;
+  color:#6b5d50;
 }
 
 /* RESULTS */
@@ -177,7 +177,7 @@ button {
   font-weight:800;
   border-radius:99px;
   padding:7px 11px;
-  background:#edf5ef;
+  background:#efe4d7;
   color:var(--green);
 }
 .status.error {
@@ -185,8 +185,8 @@ button {
   color:#a13b32;
 }
 .status.demo {
-  background:#fff3dc;
-  color:#8a5a00;
+  background:#f3e7d7;
+  color:#765238;
 }
 .toolbar {
   display:flex;
@@ -215,15 +215,15 @@ button {
   padding:12px;
 }
 .item.best {
-  border-color:#9ac9ac;
-  background:#fbfefc;
+  border-color:#b99a78;
+  background:#fcfaf7;
 }
 .thumb {
   width:68px;
   height:68px;
   object-fit:contain;
   border-radius:10px;
-  background:#f2f5f2;
+  background:#f2ece4;
 }
 .itemtitle {
   font-size:14px;
@@ -241,7 +241,7 @@ button {
 }
 .lowest {
   font-size:9px;
-  background:#e6f4eb;
+  background:#eee0cf;
   color:var(--green);
   padding:4px 6px;
   border-radius:99px;
@@ -250,7 +250,7 @@ button {
   display:inline-block;
   margin-top:7px;
   text-decoration:none;
-  background:#edf5ef;
+  background:#efe4d7;
   color:var(--green);
   padding:7px 10px;
   border-radius:8px;
@@ -279,22 +279,22 @@ button {
   font-size:11px;
   padding:5px 9px;
   border-radius:99px;
-  background:#f1f4f2;
+  background:#f1ebe3;
 }
 .store-pill.ok {
-  background:#e8f5ec;
+  background:#eadcc8;
   color:var(--green);
 }
 .store-pill.none {
-  background:#fff3dc;
-  color:#8a5a00;
+  background:#f3e7d7;
+  color:#765238;
 }
 .footnote {
   margin-top:17px;
-  background:#f1f4f2;
+  background:#f1ebe3;
   border-radius:11px;
   padding:12px;
-  color:#66736c;
+  color:#77695c;
   font-size:11px;
 }
 footer {
