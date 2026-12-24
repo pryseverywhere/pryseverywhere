@@ -433,7 +433,7 @@ footer {
     <div id="updated" class="meta"></div>
     <details id="watchlist" class="watchlist">
       <summary>Saved price alerts <span id="watchCount"></span></summary>
-      <p class="detail-note">Saved on this device. Price checks update when you search again.</p>
+      <p class="detail-note">Saved on this device. It updates when you search for this product again here.</p>
       <div id="watchlistItems"></div>
     </details>
   </div>
@@ -452,7 +452,7 @@ footer {
     <p id="trackTitle" class="detail-note"></p>
     <label class="target-label" for="targetPrice">Tell me when the price falls to</label>
     <div class="target-row"><span>₹</span><input id="targetPrice" type="number" min="1" step="0.01" required inputmode="decimal"><button type="button" id="saveTrack" class="primary">Save alert</button></div>
-    <p class="detail-note">This alert is saved in this browser and checked next time you search.</p>
+    <p class="detail-note">This alert is saved in this browser and checked when you search for this product again.</p>
   </form>
 </dialog>
 
@@ -762,7 +762,7 @@ document.querySelector('#saveTrack').addEventListener('click', () => {
   saveTracked();
   document.querySelector('#trackDialog').close();
   const notice = document.querySelector('#alertNotice');
-  notice.textContent = 'Price target saved on this device. It will be checked when you search again.';
+  notice.textContent = 'Price target saved on this device. It will be checked when you search for this product again.';
   notice.classList.remove('hidden');
   render();
 });
