@@ -126,7 +126,7 @@ const STOP = new Set([
   'india', 'in', 'on', 'at', 'by',
   'of', 'a', 'an', 'to', 'is',
   'this', 'that', 'product', 'original',
-  'genuine', 'free', 'delivery'
+  'genuine', 'free', 'delivery', 'men', 'women', 'unisex', 'adult', 'kids', 'kid'
 ]);
 
 const CATEGORY_WORDS = new Set(
@@ -148,7 +148,7 @@ function send(res, code, body, type = 'application/json; charset=utf-8') {
 function canonical(value) {
   return String(value || '')
     .toLowerCase()
-    .replace(/\+/g, ' plus ')
+    .replace(/\bh\s*(?:&|and)\s*m\b/g, ' hm ').replace(/\+/g, ' plus ')
     .replace(/&/g, ' and ')
     .replace(/(\d+)\s+(gb|tb|mb|inch|inches|cm|mm|mah|hz|mp)\b/g, '$1$2')
     .replace(/[^a-z0-9]+/g, ' ')
@@ -217,7 +217,7 @@ function matchProduct(query, title, selectedBrand = '') {
   const titleSet = new Set(t);
   const brandWords = canonical(selectedBrand).split(' ').filter(Boolean);
   const titleText = String(title || '');
-  const titleWordsForBrand = canonical(titleText).split(' ').filter(Boolean);
+  const titleWordsForBrand = canonical(titleText).split(' ').filter(Boolean); const accessoryListing = /\b(?:replacement|repair|spare parts?|ear\s?(?:pads?|tips?)|earcups?|cushions?|carrying case|hard case|protective case|screen protector|charging cable|adapter|cover|covers|accessories|shoe\s?laces?|shoelaces?|insoles?|socks?|shoe\s?(?:care|cleaner|bag|polish))\b/i.test(titleText); const compatibilityListing = /\b(?:compatible with|works? with|made for|designed for|for (?:apple )?(?:iphone|ipad|airpods)|for apple)\b/i.test(titleText); if (accessoryListing || compatibilityListing) return null;
 
   if (brandWords.length) {
     // Preserve short brand tokens such as the H, and, and M in H&M.
@@ -235,7 +235,7 @@ function matchProduct(query, title, selectedBrand = '') {
   let missed = [];
 
   const anchors = q.filter(
-    word => !CATEGORY_WORDS.has(word) && !/\d/.test(word)
+    word => !CATEGORY_WORDS.has(word) && !/\d/.test(word) && !brandWords.includes(word)
   );
 
   let anchorMatches = 0;
@@ -244,7 +244,7 @@ function matchProduct(query, title, selectedBrand = '') {
     const category = CATEGORY_WORDS.has(word);
     const identifier = /\d/.test(word);
 
-    const weight = identifier ? 4 : category ? 2 : 3;
+    const weight = identifier ? 6 : category ? 1 : brandWords.includes(word) ? 5 : 4;
     maximum += weight;
 
     const group = synonymGroup(word);
@@ -277,13 +277,13 @@ function matchProduct(query, title, selectedBrand = '') {
   }
 
   // Prevent unrelated brands from appearing.
-  if (anchors.length && anchorMatches === 0) {
+  const requiredAnchorMatches = anchors.length >= 3 ? Math.ceil(anchors.length * 0.67) : anchors.length; if (anchorMatches < requiredAnchorMatches) {
     return null;
   }
 
   const percentage = Math.round((score / maximum) * 100);
 
-  if (percentage < 45) return null;
+  if (percentage < 60) return null;
 
   let matchLabel = 'Related match';
 
@@ -316,7 +316,7 @@ function normalize(item) {
         : ''),
     extracted_price: priceValue,
     old_price: item.old_price || '',
-    link: item.product_link || item.link || '',
+    link: item.link || item.product_link || '',
     thumbnail: item.thumbnail || '',
     rating: item.rating || '',
     reviews: item.reviews || ''
