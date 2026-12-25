@@ -579,7 +579,7 @@ const server = http.createServer(async (req, res) => {
         query: q,
         provider: 'Google Shopping via SerpApi',
         matchingMode: 'approximate_relevance',
-        translationReady: translated.ready,
+        translationReady: translated.ready, translationStatus: translated.ready ? 'ready' : (GOOGLE_TRANSLATE_API_KEY ? 'unavailable' : 'missing_key'),
         fetchedAt: new Date().toISOString(),
         retailers: retailerStatus,
         results: displayResults,
