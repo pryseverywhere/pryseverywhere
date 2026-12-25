@@ -244,12 +244,13 @@ function matchProduct(query, title, selectedBrand = '') {
     const category = CATEGORY_WORDS.has(word);
     const identifier = /\d/.test(word);
 
-    const weight = identifier ? 6 : category ? 1 : brandWords.includes(word) ? 5 : 4;
+    const weight = identifier ? 6 : category ? 3 : brandWords.includes(word) ? 5 : 4;
     maximum += weight;
 
     const group = synonymGroup(word);
 
-    let found = group.some(
+    const exactCategoryMatch = category && titleSet.has(word);
+    let found = exactCategoryMatch || group.some(
       synonym => titleSet.has(synonym)
     );
 
@@ -260,7 +261,7 @@ function matchProduct(query, title, selectedBrand = '') {
     }
 
     if (found) {
-      score += weight;
+      score += category && !exactCategoryMatch ? weight * 0.55 : weight;
       matched.push(word);
 
       if (anchors.includes(word)) anchorMatches++;
@@ -283,7 +284,7 @@ function matchProduct(query, title, selectedBrand = '') {
 
   const percentage = Math.round((score / maximum) * 100);
 
-  if (percentage < 60) return null;
+  if (percentage < (anchors.length ? 60 : 35)) return null;
 
   let matchLabel = 'Related match';
 
@@ -327,11 +328,22 @@ function normalize(item) {
 const GOOGLE_TRANSLATE_API_KEY = process.env.GOOGLE_TRANSLATE_API_KEY || '';
 const translatedTitleCache = new Map();
 
+function titleIsEnglishSafe(title) {
+  return /^[\u0000-\u024f\u1e00-\u1eff\u2000-\u206f\u20a0-\u20cf\u2100-\u214f\u2190-\u21ff\u2200-\u22ff\u2300-\u23ff\u2460-\u24ff\u25a0-\u27bf\u2e00-\u2e7f\u3000-\u303f\uff00-\uffef\s]*$/.test(String(title || ''));
+}
+
+function englishSafeTitle(title) {
+  const translated = translatedTitleCache.get(title);
+  if (translated && titleIsEnglishSafe(translated)) return translated;
+  if (titleIsEnglishSafe(title)) return title;
+  return 'Retailer listing — English title unavailable';
+}
+
 async function translateProductTitles(items) {
   const englishFallback = items.map(item => ({
     ...item,
     sourceTitle: item.title,
-    title: item.title
+    title: englishSafeTitle(item.title)
   }));
 
   if (!GOOGLE_TRANSLATE_API_KEY) {
