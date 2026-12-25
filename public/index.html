@@ -718,7 +718,79 @@ async function search(q, selectedBrand = '') {
   }
 }
 
-const subtype = document.querySelector('#subtype'); const brandCatalog = { phones: { Smartphone: ['Apple', 'Google', 'Motorola', 'Nothing', 'OnePlus', 'Oppo', 'Samsung', 'Vivo', 'Xiaomi'], 'Feature phone': ['HMD', 'Nokia', 'Samsung'] }, clothing: { 'Bag / luggage': ['American Tourister', 'Mokobara', 'Safari', 'Skybags', 'VIP'], Blazer: ['Blackberrys', 'H&M', 'Louis Philippe', 'Manyavar', 'Raymond', 'Van Heusen', 'Zara'], Denim: ['H&M', 'Lee', "Levi's", 'Pepe Jeans', 'Spykar', 'Wrangler'], Jacket: ['Adidas', 'Columbia', 'H&M', "Levi's", 'Nike', 'Patagonia', 'Puma', 'The North Face', 'Woodland'], Jeans: ['H&M', 'Lee', "Levi's", 'Pepe Jeans', 'Wrangler'], 'Shirt / T-shirt': ['Adidas', 'H&M', "Levi's", 'Nike', 'Puma', 'Zara'], Trousers: ['Allen Solly', 'H&M', 'Marks & Spencer', 'Peter England', 'Raymond', 'Van Heusen', 'Zara'] }, footwear: { Shoes: ['Adidas', 'Asics', 'Nike', 'Puma', 'Skechers', 'Woodland'], Sneakers: ['Adidas', 'Nike', 'Puma', 'Skechers'], 'Running shoes': ['Adidas', 'Asics', 'Nike', 'Puma', 'Skechers'], Sandals: ['Adidas', 'Nike', 'Puma', 'Skechers', 'Woodland'] }, beauty: { 'Hair care': ['Dove', "L'Oreal", 'Mamaearth', 'Minimalist', 'The Ordinary'], Makeup: ['Lakme', 'MAC', 'Maybelline', 'Nykaa', 'Sugar'], Perfume: ['Ajmal', 'Calvin Klein', 'Dior', 'Gucci', 'Versace', 'YSL'], Skincare: ['Cetaphil', 'CeraVe', 'Minimalist', 'Neutrogena', 'The Ordinary'] }, electronics: { Headphones: ['Apple', 'boAt', 'Bose', 'HyperX', 'JBL', 'Noise', 'Sennheiser', 'Sony'], Laptop: ['Acer', 'Apple', 'Asus', 'Dell', 'HP', 'Lenovo', 'MSI', 'Samsung'], Tablet: ['Apple', 'Lenovo', 'OnePlus', 'Samsung', 'Xiaomi'], TV: ['Acer', 'Hisense', 'LG', 'Panasonic', 'Samsung', 'Sansui', 'Sony', 'TCL', 'Xiaomi'], Smartwatch: ['Apple', 'Casio', 'Fossil', 'Noise', 'Samsung', 'Titan'] } }; function updateBrands() { const catalog = brandCatalog[category.value] || {}; const brands = subtype.value && catalog[subtype.value] ? catalog[subtype.value] : Object.values(catalog).flat(); const sortedBrands = [...new Set(brands)].sort((a, b) => a.localeCompare(b)); brand.innerHTML = '<option value="">Any brand</option>' + sortedBrands.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('') + '<option value="__custom">Other / enter a brand</option>'; brand.disabled = !category.value; customBrand.value = ''; customBrand.classList.add('hidden'); customBrand.required = false; } function updateSubtypes() { const choices = Object.keys(brandCatalog[category.value] || {}).sort((a, b) => a.localeCompare(b)); subtype.innerHTML = '<option value="">Any subtype</option>' + choices.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join(''); subtype.disabled = !choices.length; updateBrands(); } category.addEventListener('change', updateSubtypes); subtype.addEventListener('change', updateBrands);
+const subtype = document.querySelector('#subtype');
+const brandCatalog = {
+  phones: {
+    'Feature phone': ['HMD', 'Nokia', 'Samsung'],
+    'Foldable phone': ['Motorola', 'Oppo', 'Samsung', 'Vivo'],
+    'Gaming phone': ['Asus', 'iQOO', 'OnePlus', 'Poco', 'Xiaomi'],
+    'Rugged phone': ['Doogee', 'Oukitel', 'Ulefone'],
+    Smartphone: ['Apple', 'Google', 'Motorola', 'Nothing', 'OnePlus', 'Oppo', 'Samsung', 'Vivo', 'Xiaomi']
+  },
+  clothing: {
+    Activewear: ['Adidas', 'H&M', 'Nike', 'Puma'],
+    'Bag / luggage': ['American Tourister', 'Mokobara', 'Safari', 'Skybags', 'VIP'],
+    Blazer: ['Blackberrys', 'H&M', 'Louis Philippe', 'Manyavar', 'Raymond', 'Van Heusen', 'Zara'],
+    Denim: ['H&M', 'Lee', "Levi's", 'Pepe Jeans', 'Spykar', 'Wrangler'],
+    Dresses: ['H&M', 'Mango', 'Myntra', 'Zara'],
+    'Ethnic wear': ['Biba', 'Fabindia', 'Manyavar', 'W', 'Zara'],
+    Jackets: ['Adidas', 'Columbia', 'H&M', "Levi's", 'Nike', 'Patagonia', 'Puma', 'The North Face', 'Woodland'],
+    Jeans: ['H&M', 'Lee', "Levi's", 'Pepe Jeans', 'Wrangler'],
+    'Shirt / T-shirt': ['Adidas', 'H&M', "Levi's", 'Nike', 'Puma', 'Zara'],
+    Trousers: ['Allen Solly', 'H&M', 'Marks & Spencer', 'Peter England', 'Raymond', 'Van Heusen', 'Zara']
+  },
+  footwear: {
+    Boots: ['Adidas', 'Nike', 'Puma', 'Skechers', 'Woodland'],
+    'Casual shoes': ['Adidas', 'Nike', 'Puma', 'Skechers', 'Woodland'],
+    'Formal shoes': ['Bata', 'Clarks', 'Hush Puppies', 'Red Tape', 'Woodland'],
+    'Running shoes': ['Adidas', 'Asics', 'Nike', 'Puma', 'Skechers'],
+    Sandals: ['Adidas', 'Nike', 'Puma', 'Skechers', 'Woodland'],
+    Sneakers: ['Adidas', 'Nike', 'Puma', 'Skechers'],
+    'Sports shoes': ['Adidas', 'Asics', 'Nike', 'Puma', 'Skechers']
+  },
+  beauty: {
+    'Hair care': ['Dove', "L'Oreal", 'Mamaearth', 'Minimalist', 'The Ordinary'],
+    Makeup: ['Lakme', 'MAC', 'Maybelline', 'Nykaa', 'Sugar'],
+    'Personal care': ['Dove', 'Himalaya', 'Nivea', 'Pears', 'Vaseline'],
+    Perfume: ['Ajmal', 'Calvin Klein', 'Dior', 'Gucci', 'Versace', 'YSL'],
+    Skincare: ['Cetaphil', 'CeraVe', 'Minimalist', 'Neutrogena', 'The Ordinary']
+  },
+  electronics: {
+    Camera: ['Canon', 'Fujifilm', 'Nikon', 'Sony'],
+    'Desktop computer': ['Acer', 'Apple', 'Asus', 'Dell', 'HP', 'Lenovo'],
+    'Gaming console': ['Microsoft', 'Nintendo', 'Sony'],
+    Headphones: ['Apple', 'boAt', 'Bose', 'HyperX', 'JBL', 'Noise', 'Sennheiser', 'Sony'],
+    Laptop: ['Acer', 'Apple', 'Asus', 'Dell', 'HP', 'Lenovo', 'MSI', 'Samsung'],
+    Monitor: ['Acer', 'Asus', 'Dell', 'LG', 'Samsung'],
+    Speakers: ['boAt', 'Bose', 'JBL', 'Sony', 'Sonos'],
+    Smartwatch: ['Apple', 'Casio', 'Fossil', 'Noise', 'Samsung', 'Titan'],
+    Tablet: ['Apple', 'Lenovo', 'OnePlus', 'Samsung', 'Xiaomi'],
+    TV: ['Acer', 'Hisense', 'LG', 'Panasonic', 'Samsung', 'Sansui', 'Sony', 'TCL', 'Xiaomi']
+  }
+};
+
+function updateBrands() {
+  const catalog = brandCatalog[category.value] || {};
+  const brands = subtype.value && catalog[subtype.value]
+    ? catalog[subtype.value]
+    : Object.values(catalog).flat();
+  const sortedBrands = [...new Set(brands)].sort((a, b) => a.localeCompare(b));
+  brand.innerHTML = '<option value="">Any brand</option>' + sortedBrands.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('') + '<option value="__custom">Other / enter a brand</option>';
+  brand.disabled = !category.value;
+  customBrand.value = '';
+  customBrand.classList.add('hidden');
+  customBrand.required = false;
+}
+
+function updateSubtypes() {
+  const choices = Object.keys(brandCatalog[category.value] || {}).sort((a, b) => a.localeCompare(b));
+  subtype.innerHTML = '<option value="">Any subtype</option>' + choices.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('');
+  subtype.disabled = !category.value;
+  updateBrands();
+}
+
+category.addEventListener('change', updateSubtypes);
+subtype.addEventListener('change', updateBrands);
 brand.addEventListener('change', () => {
   const isCustom = brand.value === '__custom';
   customBrand.classList.toggle('hidden', !isCustom);
