@@ -391,7 +391,7 @@ footer {
   <form class="product-filters" id="searchForm">
     <label>Product type<select id="category" required><option value="">Choose a product type</option><option value="beauty">Beauty &amp; personal care</option><option value="clothing">Clothing &amp; fashion</option><option value="electronics">Electronics</option><option value="footwear">Footwear</option><option value="phones">Phones</option></select></label>    <label>Subtype <span>Optional</span><select id="subtype" disabled><option value="">Any subtype</option></select></label>
     <label>Brand<select id="brand" disabled><option value="">Choose a product type first</option></select><input id="customBrand" class="hidden" placeholder="Enter a brand name" aria-label="Enter a brand name"></label>
-    <label>Product name or keywords<input id="query" placeholder="e.g. Levi's 501 straight fit, black" required></label>
+    <label>Product name or keywords<input id="query" placeholder="e.g. Levi's 501 straight fit, black"></label>
     <div class="search"><button id="searchBtn" type="submit">Search prices</button></div>
   </form>
   <div class="hint">Brand choices are suggestions. Choose “Other / enter a brand” for any brand; Search prices fetches current retailer listings.</div>
@@ -722,7 +722,7 @@ const subtype = document.querySelector('#subtype'); const brandCatalog = { phone
 brand.addEventListener('change', () => {
   const isCustom = brand.value === '__custom';
   customBrand.classList.toggle('hidden', !isCustom);
-  customBrand.required = isCustom;
+  customBrand.required = false;
   if (isCustom) customBrand.focus();
 });
 form.addEventListener('submit', e => {
