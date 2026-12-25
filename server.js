@@ -331,7 +331,7 @@ async function translateProductTitles(items) {
   const englishFallback = items.map(item => ({
     ...item,
     sourceTitle: item.title,
-    title: 'English translation unavailable for this retailer listing'
+    title: item.title
   }));
 
   if (!GOOGLE_TRANSLATE_API_KEY) {
