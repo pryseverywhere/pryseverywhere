@@ -647,7 +647,7 @@ async function search(q, selectedBrand = '') {
       languageNotice.textContent = '';
     } else {
       languageNotice.textContent = 'English listing titles are hidden because GOOGLE_TRANSLATE_API_KEY is not configured on Render. Add a Google Cloud Translation API key there to translate retailer titles.';
-      languageNotice.classList.remove('hidden');
+      languageNotice.classList.add('hidden');
     }
 
     if (!response.ok) {
