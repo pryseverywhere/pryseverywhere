@@ -646,7 +646,7 @@ async function search(q, selectedBrand = '') {
       languageNotice.classList.add('hidden');
       languageNotice.textContent = '';
     } else {
-      languageNotice.textContent = 'English title translation is not connected yet. Product titles are temporarily hidden so no untranslated title appears.';
+      languageNotice.textContent = 'English listing titles are hidden because GOOGLE_TRANSLATE_API_KEY is not configured on Render. Add a Google Cloud Translation API key there to translate retailer titles.';
       languageNotice.classList.remove('hidden');
     }
 
@@ -728,7 +728,7 @@ brand.addEventListener('change', () => {
 form.addEventListener('submit', e => {
   e.preventDefault();
   const pickedBrand = brand.value === '__custom' ? customBrand.value.trim() : brand.value;
-  const productType = subtype.value || category.options[category.selectedIndex].textContent; const q = [productType, pickedBrand, input.value.trim()].filter(Boolean).join(' ');
+  const productText = input.value.trim(); const productType = subtype.value || (!pickedBrand && !productText ? category.options[category.selectedIndex].textContent : ''); const q = [productType, pickedBrand, productText].filter(Boolean).join(' ');
   search(q, pickedBrand);
 });
 
